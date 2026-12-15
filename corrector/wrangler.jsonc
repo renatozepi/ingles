@@ -3,8 +3,6 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  // Voz natural en el momento (Workers AI): unas 90 frases al día sin costo.
-  "ai": { "binding": "AI" },
   // Páginas que pueden usar el servicio.
   "vars": { "PERMITIDOS": "https://renatozepi.github.io,http://localhost:8795" },
   // Como mucho 60 pedidos por minuto desde cada conexión.

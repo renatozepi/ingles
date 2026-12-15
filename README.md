@@ -11,12 +11,12 @@ Curso de inglés con lecciones y quizzes interactivos, para móvil, tablet y com
 - `js/directo.js`: lo que se está escribiendo ahora, para que el profesor lo vea en vivo.
 - `js/voz.js`: lee en voz alta.
 - `js/datos.js`: guarda en Firebase o, si no está conectado, en el navegador.
-- `corrector/`: servicio de Cloudflare que corrige con Claude (Haiku 5.5) y genera la voz. La clave se guarda allí como secreto.
+- `corrector/`: servicio de Cloudflare que corrige con Claude (Haiku 5.5). La clave se guarda allí como secreto.
 - `contenido/semilla.json`: lecciones iniciales.
 - `herramientas/clase.mjs`: crea quizzes y lee resultados desde la terminal.
 
 ## Conectar el corrector
-En `corrector/`: `npm install`, `npx wrangler login`, `npx wrangler secret put ANTHROPIC_API_KEY` y `npx wrangler deploy`.
+`bash corrector/activar.sh` abre sesión en Cloudflare, publica el servicio y pide la clave de la API de Claude.
 La dirección que devuelve va en `SERVICIO`, en `js/config.js`.
 
 Sonidos: burbuja (Freesound 221091) y bloque de madera (Freesound 218460), ambos CC0.

@@ -7,8 +7,8 @@ export const FIREBASE = {
   appId: '1:683509673115:web:930ef12be2d57dc12c6a3e',
 };
 
-// Dirección del servicio de la carpeta corrector/ (Claude y voz natural), sin barra al final.
-// Con null no hay repaso, las redacciones las califica el profesor y habla la voz del aparato.
+// Dirección del servicio de la carpeta corrector/ (correcciones con Claude), sin barra al final.
+// Con null no hay repaso y las redacciones las califica el profesor.
 export const SERVICIO = null;
 
 // Huella de la palabra del profesor (la palabra no está escrita aquí).
