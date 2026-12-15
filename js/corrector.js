@@ -29,7 +29,7 @@ export function fallosDe(intentos, fuera) {
 }
 
 // La guía tal como la lee el alumno, para que Claude sepa qué se ha explicado.
-export const guiaTexto = c => enProsa(c).slice(0, 5000);
+export const guiaTexto = c => enProsa(c).slice(0, 12000);
 export const preguntar = datos => llamar('preguntar', datos);
 export const explicar = (p, r, leccion, fallos, guia = '') => llamar('explicar', {
   leccion, guia, tipo: p.tipo, enunciado: p.enunciado || '', fallos,
