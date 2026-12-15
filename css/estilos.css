@@ -230,6 +230,11 @@ dialog { margin: auto; border: 0; padding: 1.6rem; width: min(26rem, calc(100vw 
 #avisos { position: fixed; z-index: 50; left: 50%; top: calc(1rem + env(safe-area-inset-top)); transform: translateX(-50%); display: grid; gap: .5rem; width: max-content; max-width: calc(100vw - 2rem); } .aviso { background: var(--tinta); color: #fff; padding: .8rem 1.4rem; border-radius: 20px; font-weight: 700; animation: sube .2s ease-out; } .aviso.mal { background: var(--rojo-t); }
 .solo-movil { display: none; }
 
+/* Dudas sobre la guía */
+.duda { display: grid; gap: 1rem; margin-top: 1.6rem; scroll-margin-bottom: 7rem; } .duda > .boton { justify-self: center; } .charla { display: grid; gap: 1rem; } .charla:empty { display: none; } .turno { display: grid; gap: .7rem; }
+.duda-p { justify-self: end; max-width: 85%; padding: .7rem 1.1rem; border-radius: 22px 22px 6px 22px; background: var(--morado); color: #fff; font-weight: 700; overflow-wrap: anywhere; } .duda-r { display: grid; gap: .8rem; padding: 1.1rem 1.2rem; border-radius: 22px 22px 22px 6px; background: var(--morado-s); animation: sube .25s ease-out; } .duda-r > p { font-size: 1.08rem; line-height: 1.45; } .duda-r b { color: var(--morado-t); }
+.duda-f { display: flex; gap: .6rem; scroll-margin-bottom: 7rem; } .duda-f .campo { flex: 1; min-width: 0; } .boton.cuadrado { flex: none; min-width: 56px; padding-inline: 0; } .fallo-red { color: var(--rojo-t); font-weight: 700; text-align: center; }
+
 /* El curso visto por el profesor */
 .estan, .gente-aqui { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; } .estan { margin-top: .5rem; } .gente-aqui:not(:empty) { justify-content: flex-start; margin-bottom: 1.1rem; }
 .persona { display: inline-flex; align-items: center; gap: .55rem; min-height: 48px; padding: .3rem 1rem .3rem .4rem; border-radius: 99px; background: #fff; border: 2px solid var(--linea); color: var(--tinta); font-weight: 800; white-space: nowrap; } .persona:hover { background: var(--suave); } .persona .avatar { width: 36px; height: 36px; font-size: 1rem; } .persona i { width: 10px; height: 10px; border-radius: 50%; background: var(--rojo); animation: late 1.2s infinite; } .persona.todas { padding-left: 1rem; } .persona.todas .ico { color: var(--verde); } .persona[aria-current] { background: var(--morado-s); border-color: var(--morado); color: var(--morado-t); }

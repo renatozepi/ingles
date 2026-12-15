@@ -3,7 +3,8 @@ import { h, llenar, lista, porOrden, sha, nuevoId, duracion, aviso, confirmar, e
 import { DIFICULTAD, solucion, enTexto, resumen, estadoDe } from './preguntas.js';
 import { icono, pieza, suena, confeti } from './arte.js';
 import { cuadros, DICE, SIGNO } from './cuerda.js';
-import { revisarAlFinal } from './corrector.js';
+import { revisarAlFinal, hayIA, guiaTexto } from './corrector.js';
+import { caja } from './duda.js';
 import { jugar } from './jugar.js';
 import { emisor } from './directo.js';
 import { decir } from './voz.js';
@@ -214,14 +215,16 @@ function guia(app, yo, id) {
     if (!l || l.oculta) return ir('');
     const P = tarjetas(l.contenido, l.titulo);
     if (!P.length) return ir('');
+    const dudas = []; // Una conversación por tarjeta, que sigue ahí al volver a ella.
+    const duda = n => dudas[n] ??= caja({ leccion: l.titulo, guia: guiaTexto(l.contenido), tarjeta: guiaTexto([P[n].t, P[n].sub, ...P[n].x].filter(Boolean).join('\n')), alCambiar: C => { if (n === i) vista.pon({ duda: JSON.stringify(C.slice(-3)) }); } });
     const pinta = () => {
-      vista.lee(i);
+      vista.lee(i); dudas[i]?.avisar();
       const fin = i === P.length - 1;
       const seguir = () => { suena('toque'); if (!fin) { i++; return pinta(); } db.poner(`alumnos/${yo.id}/guias/${id}`, true); const q = visibles({ ...l })[0]; ir(q ? `quiz/${id}/${q.id}` : ''); };
-      teclas = e => { if (e.key === 'ArrowRight') seguir(); if (e.key === 'ArrowLeft' && i) { i--; pinta(); } };
+      teclas = e => { if (e.target.matches('input')) return; if (e.key === 'ArrowRight') seguir(); if (e.key === 'ArrowLeft' && i) { i--; pinta(); } };
       llenar(app, h('div', { class: 'quiz' },
         h('header', { class: 'quiz-alto' }, h('a', { class: 'redondo', href: '#/', 'aria-label': 'Cerrar' }, icono('no')), h('div', { class: 'barra-p' }, h('i', { style: { width: 100 * (i + 1) / P.length + '%' } }))),
-        h('main', { class: 'quiz-medio' }, tarjeta(P[i])),
+        h('main', { class: 'quiz-medio' }, h('div', {}, tarjeta(P[i]), hayIA ? duda(i).el : null)),
         h('footer', { class: 'quiz-bajo' }, i ? h('button', { class: 'boton blanco', 'aria-label': 'Anterior', onclick: () => { i--; pinta(); } }, icono('atras')) : h('span'), h('button', { class: 'boton' + (fin ? ' verde' : ''), onclick: seguir }, fin ? 'A practicar' : 'Continuar'))));
     };
     pinta();

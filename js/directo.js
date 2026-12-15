@@ -12,8 +12,8 @@ export function emisor(aid, lid, qid, tid = null) {
   const pon = (x, ya) => { Object.assign(pendiente, x); if (ya) enviar(); else reloj ??= setTimeout(enviar, CADA); };
   return {
     // fase: quiz, practica o historia. e: cómo salió, cuando ya se respondió.
-    nueva: (i, fase, p, semilla = 1, x = {}) => pon({ l: lid, q: qid, t: tid, i, fase, p: JSON.stringify(p), s: semilla, r: null, n: null, e: null, pct: null, racha: null, regla: null, ...x }, true),
-    lee: i => pon({ l: lid, q: qid, t: null, p: null, i }, true),
+    nueva: (i, fase, p, semilla = 1, x = {}) => pon({ l: lid, q: qid, t: tid, i, fase, p: JSON.stringify(p), s: semilla, r: null, n: null, e: null, pct: null, racha: null, regla: null, duda: null, ...x }, true),
+    lee: i => pon({ l: lid, q: qid, t: null, p: null, duda: null, i }, true),
     escribe: r => pon({ r: JSON.stringify(r ?? null) }),
     pon: x => pon(x, true),
     soltar() { cerrado = true; clearTimeout(reloj); db.quitar(ruta); },

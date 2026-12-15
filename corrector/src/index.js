@@ -1,9 +1,9 @@
 // Servicio de Hello: corrige con Claude.
 // La clave vive aquí como secreto (ANTHROPIC_API_KEY), nunca en la página.
 import Anthropic from '@anthropic-ai/sdk';
-import { explicar, practicar, calificarTexto } from './pedidos.js';
+import { explicar, practicar, calificarTexto, responder } from './pedidos.js';
 
-const ACCIONES = { explicar, practicar, texto: calificarTexto };
+const ACCIONES = { explicar, practicar, texto: calificarTexto, preguntar: responder };
 const MAXIMO = 24000;
 
 export default {

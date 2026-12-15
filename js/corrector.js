@@ -27,8 +27,11 @@ export function fallosDe(intentos, fuera) {
   return L.slice(0, 12).join('\n').slice(0, 3000);
 }
 
-export const explicar = (p, r, leccion, fallos) => llamar('explicar', {
-  leccion, tipo: p.tipo, enunciado: p.enunciado || '', fallos,
+// La guía tal como la lee el alumno, para que Claude sepa qué se ha explicado.
+export const guiaTexto = c => String(c || '').replace(/\{([^{}]+)\}/g, (_, x) => x.split('|').join(' / ')).slice(0, 5000);
+export const preguntar = datos => llamar('preguntar', datos);
+export const explicar = (p, r, leccion, fallos, guia = '') => llamar('explicar', {
+  leccion, guia, tipo: p.tipo, enunciado: p.enunciado || '', fallos,
   contexto: [p.texto, p.tipo === 'completar' ? p.frase.replace(/\[[^\]]+\]/g, '____') : p.opciones ? 'Opciones: ' + p.opciones.join(' | ') : ''].filter(Boolean).join('\n').slice(0, 4000),
   esperada: p.tipo === 'escrita' ? p.respuestas.join(' | ') : solucion(p), respuesta: enTexto(p, r) });
 export const practicar = datos => llamar('practicar', datos).then(x => x.preguntas);

@@ -8,6 +8,7 @@ import { icono, pieza } from './arte.js';
 import { cuadros } from './cuerda.js';
 import { visibles, tarjetas, tarjeta, letra, nivel, elegir, COLORES } from './alumno.js';
 import { panelVivo, estirar } from './envivo.js';
+import { charla } from './duda.js';
 import { ir } from './app.js';
 
 const GUIA = 'guia'; // En la dirección y en directo/, la guía ocupa el lugar del quiz.
@@ -106,8 +107,8 @@ export function tarea(app, lid, tid, aid) {
         yo ? h('a', { class: 'boton', href: `#/profesor/curso/${yo.d.l}/${yo.d.q}/${aid}` }, 'Ir a donde está') : null));
     }
     if (!p.q) {
-      const nueva = JSON.stringify(P[i]) + i;
-      if (nueva !== hoja) { hoja = nueva; llenar(cuerpo, tarjeta(P[i])); }
+      const C = yo.d.duda ? JSON.parse(yo.d.duda) : [], nueva = JSON.stringify([P[i], i, C]);
+      if (nueva !== hoja) { hoja = nueva; llenar(cuerpo, tarjeta(P[i]), C.length ? h('section', { class: 'duda' }, h('div', { class: 'charla' }, charla(C))) : null); }
       return;
     }
     if (!yo.d.p) return;

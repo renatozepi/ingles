@@ -6,7 +6,7 @@ import { calificar, solucion, enTexto, estadoDe } from './preguntas.js';
 import { montarPregunta } from './pregunta-ui.js';
 import { icono, pieza, suena, silencio } from './arte.js';
 import { SIGNO } from './cuerda.js';
-import { hayIA, PASA, explicar, practicar, revisarTexto, revisarAlFinal, deTexto, fallosDe } from './corrector.js';
+import { hayIA, PASA, guiaTexto, explicar, practicar, revisarTexto, revisarAlFinal, deTexto, fallosDe } from './corrector.js';
 import { frase } from './alumno.js';
 import { ir } from './app.js';
 
@@ -14,6 +14,8 @@ const META = 3;
 
 export function jugar(app, yo, t, anteriores, vista) {
   const ruta = `intentos/${yo.id}/${t.id}`, preguntas = JSON.parse(t.preguntas), res = t.res ||= {};
+  // Con la guía delante, las explicaciones y la práctica no se salen del tema de la lección.
+  const guiaL = db.leer(`lecciones/${t.lid}/contenido`).then(guiaTexto, () => '');
   const inmediata = t.correccion !== 'final', conIA = hayIA && inmediata;
   // Una pregunta está pendiente si no se respondió, si le falta el repaso o si su texto aún no pasa.
   const falta = k => { const x = res['q' + k]; return !x || (conIA && ((x.repaso && !x.repaso.listo) || (x.textos && !x.ok && !x.libre && !x.mano))); };
@@ -91,7 +93,7 @@ export function jugar(app, yo, t, anteriores, vista) {
       let y = null;
       if (mal && conIA && ['escrita', 'completar'].includes(p.tipo)) {
         pensando('Revisando…');
-        y = await explicar(p, r, t.leccion, fallos(k)).catch(() => null);
+        y = await explicar(p, r, t.leccion, fallos(k), await guiaL).catch(() => null);
         if (!vivo()) return;
         quieto();
         if (y?.acepta) { Object.assign(x, { n: 1, ia: true }); delete x.repaso; guardar(k, { n: 1, ia: true, repaso: null }); }
@@ -121,7 +123,7 @@ export function jugar(app, yo, t, anteriores, vista) {
     if (!d) {
       llenar(abajo, h('section', { class: 'regla-ia espera', 'aria-label': 'Preparando la explicación' }, h('i'), h('i'), h('i')));
       pensando('Un momento…');
-      try { d = await explicar(p, JSON.parse(x.r), t.leccion, fallos(k)); }
+      try { d = await explicar(p, JSON.parse(x.r), t.leccion, fallos(k), await guiaL); }
       catch { if (vivo()) { quieto(); llenar(abajo); sinConexion(() => explicacion(p, x, sola), () => saltar(k, x)); } return; }
       if (!vivo()) return;
       quieto();
@@ -140,7 +142,7 @@ export function jugar(app, yo, t, anteriores, vista) {
     const cola = [], hechas = [(p.frase || p.enunciado || '').replace(/_{2,}/g, '____')], malas = [];
     let trae = null, marcador = null;
     const R = x.repaso;
-    const traer = () => trae ??= practicar({ regla: x.regla, porque: x.porque, error: x.error || '', hechas: [...hechas, ...cola.map(q => q.frase || q.enunciado)].slice(-20).join('\n'), fallos: malas.slice(-5).join('\n') })
+    const traer = () => trae ??= guiaL.then(guia => practicar({ leccion: t.leccion, guia, pregunta: hechas[0], regla: x.regla, porque: x.porque, error: x.error || '', hechas: [...hechas, ...cola.map(q => q.frase || q.enunciado)].slice(-20).join('\n'), fallos: malas.slice(-5).join('\n') }))
       .then(Q => { cola.push(...Q); }).finally(() => { trae = null; });
     const adelantar = () => { if (cola.length < META - R.racha) traer().catch(() => {}); };
     const pintaRacha = () => { marcador.setAttribute('aria-label', `${R.racha} de ${META} seguidas`); [...marcador.children].forEach((b, j) => { b.className = j < R.racha ? 'si' : ''; }); };
