@@ -1,0 +1,8 @@
+.clave
+CLAUDE.md
+database.rules.json
+.firebaserc
+firebase-debug.log
+.DS_Store
+node_modules
+.claude

@@ -1,0 +1,383 @@
+{
+ "version": 1,
+ "lecciones": {
+  "present-simple": {
+   "titulo": "Present simple",
+   "descripcion": "",
+   "orden": 0,
+   "creado": 1797267600000,
+   "contenido": "## Para tus rutinas\n> I work every day.\n> She works every day.\n\n## He, she, it llevan -s\n- work + **s** = she **works**\n- watch + **es** = he **watches**\n- study + **ies** = she **studies**\n\n## Para negar\n- I **don't** eat meat\n- She **doesn't** eat meat\n\n## Para preguntar\n> Do you speak English?\n> Does he speak English?\n\n## ¿Cada cuánto?\n- **always** 100 %\n- **usually** 80 %\n- **sometimes** 50 %\n- **never** 0 %",
+   "quizzes": {
+    "rutinas": {
+     "titulo": "Rutinas",
+     "dificultad": "facil",
+     "correccion": "inmediata",
+     "orden": 0,
+     "creado": 1797267600000,
+     "preguntas": [
+      {
+       "tipo": "opcion",
+       "complejidad": "recordar",
+       "enunciado": "My sister ___ coffee every morning.",
+       "opciones": [
+        "drink",
+        "drinks",
+        "drinking",
+        "is drink"
+       ],
+       "correcta": 1,
+       "explicacion": "My sister es she, así que el verbo lleva -s."
+      },
+      {
+       "tipo": "vf",
+       "complejidad": "recordar",
+       "enunciado": "Con he, she e it el verbo lleva -s en las frases afirmativas.",
+       "correcta": true,
+       "explicacion": "He works, she works, it works."
+      },
+      {
+       "tipo": "completar",
+       "complejidad": "aplicar",
+       "enunciado": "Completa con go y watch.",
+       "frase": "Luis [goes] to the gym and then he [watches] TV.",
+       "explicacion": "Go y watch llevan -es con he."
+      },
+      {
+       "tipo": "ordenar",
+       "complejidad": "aplicar",
+       "enunciado": "Arma la frase.",
+       "frase": "She never eats breakfast at home.",
+       "explicacion": "Never va antes del verbo principal."
+      },
+      {
+       "tipo": "emparejar",
+       "complejidad": "recordar",
+       "enunciado": "Une las parejas.",
+       "pares": [
+        [
+         "always",
+         "siempre"
+        ],
+        [
+         "usually",
+         "normalmente"
+        ],
+        [
+         "sometimes",
+         "a veces"
+        ],
+        [
+         "never",
+         "nunca"
+        ]
+       ]
+      },
+      {
+       "tipo": "banco",
+       "complejidad": "aplicar",
+       "enunciado": "Llena los huecos.",
+       "frase": "I [get] up at seven, [have] a shower and [go] to work.",
+       "distractores": [
+        "gets",
+        "has"
+       ],
+       "explicacion": "Con I el verbo no lleva -s."
+      }
+     ]
+    },
+    "do-does": {
+     "titulo": "¿Do o does?",
+     "dificultad": "media",
+     "correccion": "inmediata",
+     "orden": 1,
+     "creado": 1797267600000,
+     "preguntas": [
+      {
+       "tipo": "corregir",
+       "complejidad": "analizar",
+       "enunciado": "Encuentra el error.",
+       "frase": "Does your mother [works>work] on Saturdays?",
+       "explicacion": "Does ya lleva la marca de tercera persona, así que el verbo va sin -s."
+      },
+      {
+       "tipo": "clasificar",
+       "complejidad": "analizar",
+       "enunciado": "¿Do o does?",
+       "casillas": [
+        {
+         "nombre": "Do",
+         "items": [
+          "I",
+          "you",
+          "my parents",
+          "we"
+         ]
+        },
+        {
+         "nombre": "Does",
+         "items": [
+          "she",
+          "the dog",
+          "my father"
+         ]
+        }
+       ],
+       "explicacion": "My parents es they. The dog es it."
+      },
+      {
+       "tipo": "completar",
+       "complejidad": "aplicar",
+       "enunciado": "Escribe la frase en negativo.",
+       "frase": "He [does not|doesn't] like spicy food.",
+       "explicacion": "Con he se niega con does not o doesn't."
+      },
+      {
+       "tipo": "varias",
+       "complejidad": "analizar",
+       "enunciado": "Marca todas las frases correctas.",
+       "opciones": [
+        "He don't live here.",
+        "Do they play tennis?",
+        "She has two cats.",
+        "Does he has a car?"
+       ],
+       "correctas": [
+        1,
+        2
+       ],
+       "explicacion": "Con he se usa doesn't, y después de does va have."
+      },
+      {
+       "tipo": "escuchar",
+       "complejidad": "comprender",
+       "enunciado": "¿Qué oyes?",
+       "audio": "What time does the class start?"
+      },
+      {
+       "tipo": "escrita",
+       "complejidad": "aplicar",
+       "enunciado": "Escribe en inglés: «¿Tú hablas inglés?»",
+       "respuestas": [
+        "Do you speak English?"
+       ],
+       "explicacion": "La pregunta empieza con do porque el sujeto es you."
+      },
+      {
+       "tipo": "opcion",
+       "complejidad": "comprender",
+       "enunciado": "¿Qué es verdad sobre Ana?",
+       "texto": "Ana works at a hospital. She starts at ten at night and finishes at six in the morning. She usually sleeps until two.",
+       "opciones": [
+        "She works during the night.",
+        "She sleeps at ten at night.",
+        "She finishes work at two."
+       ],
+       "correcta": 0,
+       "explicacion": "Empieza a las diez de la noche y termina a las seis de la mañana."
+      },
+      {
+       "tipo": "abierta",
+       "complejidad": "crear",
+       "enunciado": "Describe un día normal en tu vida. Usa al menos tres adverbios de frecuencia.",
+       "minPalabras": 30,
+       "dificultad": "dificil"
+      }
+     ]
+    }
+   }
+  },
+  "present-continuous": {
+   "titulo": "Present continuous",
+   "descripcion": "",
+   "orden": 1,
+   "creado": 1797267600000,
+   "contenido": "## Pasa ahora mismo\n> I am cooking.\n> She is cooking.\n> They are cooking.\n\n## Cómo se añade -ing\n- cook = **cooking**\n- make = **making**\n- run = **running**\n\n## ¿Siempre o ahora?\n- every day: **I walk**\n- right now: **I am walking**\n\n## Estos nunca llevan -ing\n- **want** y **need**\n- **like** y **know**",
+   "quizzes": {
+    "ahora": {
+     "titulo": "¿Siempre o ahora?",
+     "dificultad": "media",
+     "correccion": "inmediata",
+     "orden": 0,
+     "creado": 1797267600000,
+     "preguntas": [
+      {
+       "tipo": "clasificar",
+       "complejidad": "analizar",
+       "enunciado": "¿Con qué tiempo va cada expresión?",
+       "casillas": [
+        {
+         "nombre": "Present simple",
+         "items": [
+          "every day",
+          "on Mondays",
+          "usually"
+         ]
+        },
+        {
+         "nombre": "Present continuous",
+         "items": [
+          "right now",
+          "at the moment",
+          "Look!"
+         ]
+        }
+       ],
+       "explicacion": "Lo que se repite va en simple. Lo que pasa en este momento, en continuous."
+      },
+      {
+       "tipo": "completar",
+       "complejidad": "aplicar",
+       "enunciado": "Completa con run y make.",
+       "frase": "The children [are running] in the park and Dad [is making] lunch.",
+       "explicacion": "Run dobla la n y make pierde la e."
+      },
+      {
+       "tipo": "opcion",
+       "complejidad": "analizar",
+       "enunciado": "¿Cuál es la frase correcta?",
+       "opciones": [
+        "I am wanting a coffee.",
+        "I want a coffee.",
+        "I wanting a coffee."
+       ],
+       "correcta": 1,
+       "explicacion": "Want no suele usarse con -ing."
+      },
+      {
+       "tipo": "corregir",
+       "complejidad": "analizar",
+       "enunciado": "Encuentra el error.",
+       "frase": "Be quiet, the baby is [sleep>sleeping].",
+       "explicacion": "Después de is, el verbo lleva -ing."
+      },
+      {
+       "tipo": "ordenar",
+       "complejidad": "aplicar",
+       "enunciado": "Arma la pregunta.",
+       "frase": "What are you doing right now?",
+       "explicacion": "En la pregunta, are va antes de you."
+      },
+      {
+       "tipo": "escuchar",
+       "complejidad": "comprender",
+       "enunciado": "¿Qué oyes?",
+       "audio": "She is talking on the phone."
+      },
+      {
+       "tipo": "banco",
+       "complejidad": "analizar",
+       "enunciado": "Llena los huecos.",
+       "frase": "I usually [drink] tea, but today I [am drinking] coffee.",
+       "distractores": [
+        "drinks",
+        "drinking"
+       ],
+       "explicacion": "Usually marca rutina y today marca una excepción que pasa ahora."
+      }
+     ]
+    }
+   }
+  },
+  "past-simple": {
+   "titulo": "Past simple",
+   "descripcion": "",
+   "orden": 2,
+   "creado": 1797267600000,
+   "contenido": "## Ya pasó\n- work = **worked**\n- study = **studied**\n\n## Estos cambian del todo\n- go = **went**\n- see = **saw**\n- buy = **bought**\n- take = **took**\n\n## Para negar y preguntar\n> I didn't see the message.\n> Did you buy the tickets?",
+   "quizzes": {
+    "pasado": {
+     "titulo": "Un viaje",
+     "dificultad": "dificil",
+     "correccion": "final",
+     "orden": 0,
+     "creado": 1797267600000,
+     "preguntas": [
+      {
+       "tipo": "emparejar",
+       "complejidad": "recordar",
+       "enunciado": "Une cada verbo con su pasado.",
+       "pares": [
+        [
+         "buy",
+         "bought"
+        ],
+        [
+         "bring",
+         "brought"
+        ],
+        [
+         "see",
+         "saw"
+        ],
+        [
+         "take",
+         "took"
+        ],
+        [
+         "think",
+         "thought"
+        ]
+       ]
+      },
+      {
+       "tipo": "completar",
+       "complejidad": "aplicar",
+       "enunciado": "Completa con go, stay y eat en pasado.",
+       "frase": "We [went] to the beach, [stayed] in a small hotel and [ate] ceviche every day.",
+       "explicacion": "Went y ate son irregulares. Stay es regular."
+      },
+      {
+       "tipo": "corregir",
+       "complejidad": "analizar",
+       "enunciado": "Encuentra el error.",
+       "frase": "I didn't [saw>see] the sign on the road.",
+       "explicacion": "Después de didn't, el verbo va en forma base."
+      },
+      {
+       "tipo": "varias",
+       "complejidad": "comprender",
+       "enunciado": "¿Qué es verdad?",
+       "texto": "Marta missed her flight to Madrid because the taxi arrived late. The airline found her a seat on the next plane, but her suitcase went to Lisbon. She got it back two days later.",
+       "opciones": [
+        "Marta took a later plane.",
+        "Her suitcase arrived with her.",
+        "The taxi was late.",
+        "She never saw her suitcase again."
+       ],
+       "correctas": [
+        0,
+        2
+       ],
+       "explicacion": "Tomó el siguiente avión por culpa del taxi, y recuperó la maleta dos días después."
+      },
+      {
+       "tipo": "escrita",
+       "complejidad": "aplicar",
+       "enunciado": "Escribe en inglés: «¿Adónde fuiste ayer?»",
+       "respuestas": [
+        "Where did you go yesterday?"
+       ],
+       "explicacion": "Did marca el pasado y go queda en forma base."
+      },
+      {
+       "tipo": "ordenar",
+       "complejidad": "aplicar",
+       "enunciado": "Arma la frase. Sobra una palabra.",
+       "frase": "They did not tell me the truth.",
+       "distractores": [
+        "told"
+       ],
+       "explicacion": "Con did not se usa tell, no told."
+      },
+      {
+       "tipo": "abierta",
+       "complejidad": "crear",
+       "enunciado": "Cuenta un viaje que recuerdes: adónde fuiste, con quién y qué pasó.",
+       "minPalabras": 40
+      }
+     ]
+    }
+   }
+  }
+ }
+}
