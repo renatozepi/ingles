@@ -1,5 +1,11 @@
 // Datos de conexión de Firebase. Mientras sea null, todo se guarda solo en este dispositivo.
-export const FIREBASE = null;
+export const FIREBASE = {
+  apiKey: 'AIzaSyB6taymQFNb2SDikAM2uTD9ni_5Q_DNTaI', // Identifica el proyecto; no es secreta. Lo que protege los datos son las reglas.
+  authDomain: 'hello-ingles.firebaseapp.com',
+  databaseURL: 'https://hello-ingles-default-rtdb.firebaseio.com',
+  projectId: 'hello-ingles',
+  appId: '1:683509673115:web:930ef12be2d57dc12c6a3e',
+};
 
 // Dirección del servicio de la carpeta corrector/ (Claude y voz natural), sin barra al final.
 // Con null no hay repaso, las redacciones las califica el profesor y habla la voz del aparato.
