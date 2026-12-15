@@ -17,21 +17,35 @@ async function preguntar(cliente, effort, schema, instrucciones, pedido) {
   return JSON.parse(m.content.filter(b => b.type === 'text').map(b => b.text).join(''));
 }
 
+/* ---------- ¿Vale aunque no esté entre las esperadas? ---------- */
+// Va aparte de la explicación: si se le dice que es un fallo, busca qué reprochar y rechaza respuestas correctas.
+const JUZGAR = `Un estudiante contestó una pregunta y hay que decidir si su respuesta es correcta. Lo que hay en <una_respuesta_posible> es solo un ejemplo: casi siempre hay otras formas igual de correctas.
+
+- error: el error de gramática o de ortografía que tiene la respuesta, en pocas palabras. Vacío si es inglés correcto. No son errores: poner el complemento de tiempo al principio o al final, usar does not en vez de doesn't, decir on Sunday en vez de on Sundays, la puntuación ni las mayúsculas.
+- significado: true si dice lo mismo que se pide, sin añadir ni quitar ideas. Una negación que falta o can en lugar de do cambian el significado.
+- tiempo: true si usa el mismo tiempo verbal que el ejemplo. Present simple y present continuous son distintos.`;
+
+async function vale(cliente, d) {
+  if (!['escrita', 'completar'].includes(d.tipo)) return false;
+  const x = await preguntar(cliente, 'low', objeto({ error: texto, significado: si, tiempo: si }), JUZGAR,
+    bloque('pregunta', d.enunciado) + bloque('contexto', d.contexto) + bloque('una_respuesta_posible', d.esperada) + bloque('respuesta', d.respuesta));
+  return !x.error.trim() && x.significado && x.tiempo;
+}
+
 /* ---------- Explicar un fallo ---------- */
 const EXPLICAR = `El estudiante falló una pregunta. Explícale la regla de inglés que le faltó, no la opción que debía marcar.
 
-- acepta: true solo si la pregunta es de tipo escrita o completar y la respuesta es inglés correcto que contesta justo lo pedido, aunque no esté entre las esperadas. Con cualquier error, o si usa otra estructura distinta de la pedida, false.
 - regla: nombre del tema en 2 a 5 palabras, por ejemplo «Tercera persona con -s».
 - error: una frase de 20 palabras como mucho que diga qué hizo mal en esta respuesta, citando sus palabras.
 - porque: la regla general y por qué funciona así, en 45 palabras como mucho. Nombra todos los casos que la siguen (por ejemplo, I, you, we y they por un lado, y he, she e it por el otro).
 - patron: si alguno de los <fallos_anteriores> es de la misma regla, una frase de 20 palabras como mucho que se lo haga ver y le dé un truco para no repetirlo. Si ninguno se parece, déjalo vacío. No inventes fallos.
-- ejemplo: una frase correcta en inglés con la regla. Si el sujeto es un pronombre, pon siempre juntos todos los que siguen la misma regla, separados por |: {He|She|It} works every day. Do {I|you|we|they} like tea?`;
+- ejemplo: una sola frase correcta en inglés con la regla, la que sirve para el caso que falló. Nunca dos frases. Si el sujeto es un pronombre, pon siempre juntos todos los que siguen la misma regla, separados por |: {He|She|It} works every day. Do {I|you|we|they} like tea?`;
 
 export async function explicar(cliente, d) {
-  const x = await preguntar(cliente, 'low', objeto({ acepta: si, regla: texto, error: texto, porque: texto, patron: texto, ejemplo: texto }), EXPLICAR,
-    bloque('leccion', d.leccion) + bloque('pregunta', `(${d.tipo}) ${d.enunciado}`) + bloque('contexto', d.contexto) + bloque('esperada', d.esperada) + bloque('respuesta', d.respuesta) + bloque('fallos_anteriores', d.fallos));
+  const [acepta, x] = await Promise.all([vale(cliente, d), preguntar(cliente, 'low', objeto({ regla: texto, error: texto, porque: texto, patron: texto, ejemplo: texto }), EXPLICAR,
+    bloque('leccion', d.leccion) + bloque('pregunta', `(${d.tipo}) ${d.enunciado}`) + bloque('contexto', d.contexto) + bloque('esperada', d.esperada) + bloque('respuesta', d.respuesta) + bloque('fallos_anteriores', d.fallos))]);
   const llaves = /^[^{}]*(\{[^{}]+\}[^{}]*)*$/.test(x.ejemplo);
-  return { acepta: x.acepta && ['escrita', 'completar'].includes(d.tipo), regla: corto(x.regla, 60), error: corto(x.error, 240), porque: corto(x.porque, 420), patron: d.fallos ? corto(x.patron, 240) : '', ejemplo: llaves ? corto(x.ejemplo, 200) : corto(x.ejemplo.replace(/[{}]/g, ''), 200) };
+  return { acepta, regla: corto(x.regla, 60), error: corto(x.error, 240), porque: corto(x.porque, 420), patron: d.fallos ? corto(x.patron, 240) : '', ejemplo: llaves ? corto(x.ejemplo, 200) : corto(x.ejemplo.replace(/[{}]/g, ''), 200) };
 }
 
 /* ---------- Preguntas para practicar ---------- */
@@ -66,22 +80,32 @@ const TEXTO = `Revisa el inglés de un texto escrito por el estudiante. Importa 
 - errores: todos los errores de inglés, uno por uno. Si el mismo error se repite igual, ponlo una sola vez. En «fragmento» copia las palabras exactas del texto (de 1 a 8 palabras) y en «correcto» pon cómo quedarían. No señales lo que ya es correcto, ni cambios de estilo o gusto. Acepta inglés británico y americano, contracciones y lenguaje informal.
 - gravedad: «grave» para verbos (tiempo, persona, forma, auxiliar), orden o estructura de la frase, sujeto que falta o frases que no se entienden. «media» para artículos, preposiciones, plurales, pronombres y palabras mal elegidas. «leve» para ortografía, mayúsculas y puntuación.
 - porque: la regla que explica el arreglo, en 20 palabras como mucho.
-- consejo: en 35 palabras como mucho, en qué debe fijarse en el próximo texto según estos errores y los de <fallos_anteriores>. Si no hay errores, di qué domina ya.
-- corregido: el texto completo en inglés correcto, con los cambios mínimos.
-- repetido: true solo si hay <texto_anterior> y este texto trata del mismo tema o cuenta hechos parecidos a alguno de ellos, aunque cambie nombres, lugares u orden. Si no hay textos anteriores, false.
-- parecido: si repetido es true, en 20 palabras como mucho, qué tema o hechos repite. Si no, vacío.`;
+- consejo: en 35 palabras como mucho, en qué debe fijarse en el próximo texto según estos errores. Menciona <fallos_anteriores> solo si alguno vuelve a aparecer en este texto. Si no hay errores, di solo qué domina ya.
+- corregido: el texto completo en inglés correcto, con los cambios mínimos.`;
+
+// Va aparte de la corrección y mira solo los hechos: dos textos en pasado o con un amigo no cuentan lo mismo.
+const COMPARAR = `Compara de qué trata un texto nuevo con los textos anteriores del mismo estudiante. Ignora los errores de inglés.
+
+- nuevo: qué cuenta el texto nuevo, en 4 a 10 palabras.
+- anterior: qué cuenta el texto anterior más cercano, en 4 a 10 palabras.
+- repetido: true si el texto nuevo es el mismo relato que alguno anterior: la misma situación con los mismos hechos principales, aunque cambie nombres, lugares, detalles u orden, o esté corregido. false si cuenta otra situación. No basta con que coincidan el tiempo verbal, que salgan familia o amigos, que haya comida o un viaje, ni que expresen la misma emoción.
+- parecido: si repetido es true, qué hechos repite, en 20 palabras como mucho, en español y hablando de tú. Si no, vacío.`;
+async function comparar(cliente, d, anteriores) {
+  if (!anteriores.length) return { repetido: false, parecido: '' };
+  return preguntar(cliente, 'low', objeto({ nuevo: texto, anterior: texto, repetido: si, parecido: texto }), COMPARAR, anteriores.map(t => bloque('texto_anterior', t)).join('') + bloque('texto', d.respuesta));
+}
 
 export async function calificarTexto(cliente, d) {
   const anteriores = (d.anteriores || []).slice(-6);
-  const x = await preguntar(cliente, 'medium', objeto({ estado: { type: 'string', enum: ['bien', 'no_ingles', 'sin_sentido'] },
-    errores: { type: 'array', items: objeto({ fragmento: texto, correcto: texto, gravedad: { type: 'string', enum: Object.keys(PESO) }, porque: texto }) }, consejo: texto, corregido: texto, repetido: si, parecido: texto }), TEXTO,
-    anteriores.map(t => bloque('texto_anterior', t)).join('') + bloque('fallos_anteriores', d.fallos) + bloque('texto', d.respuesta));
+  const [igual, x] = await Promise.all([comparar(cliente, d, anteriores), preguntar(cliente, 'medium', objeto({ estado: { type: 'string', enum: ['bien', 'no_ingles', 'sin_sentido'] },
+    errores: { type: 'array', items: objeto({ fragmento: texto, correcto: texto, gravedad: { type: 'string', enum: Object.keys(PESO) }, porque: texto }) }, consejo: texto, corregido: texto }), TEXTO,
+    bloque('fallos_anteriores', d.fallos) + bloque('texto', d.respuesta))]);
   // Solo cuentan los errores que de verdad están en el texto.
   const donde = ' ' + String(d.respuesta).replace(/\s+/g, ' ') + ' ', vistos = new Set();
   const errores = x.errores.filter(e => { const f = e.fragmento.trim().replace(/\s+/g, ' '), k = f + '>' + e.correcto.trim(); if (!f || f === e.correcto.trim() || !donde.includes(f) || vistos.has(k)) return false; vistos.add(k); return true; })
     .map(e => ({ fragmento: corto(e.fragmento, 120), correcto: corto(e.correcto, 120), gravedad: e.gravedad, porque: corto(e.porque, 200) }))
     .sort((a, b) => PESO[b.gravedad] - PESO[a.gravedad]);
-  return { estado: x.estado, porcentaje: x.estado === 'bien' ? porcentaje(d.respuesta, errores) : 0, errores: errores.slice(0, 12), consejo: corto(x.consejo, 320), corregido: errores.length ? corto(x.corregido, 4000) : '', repetido: !!anteriores.length && x.repetido, parecido: corto(x.parecido, 240) };
+  return { estado: x.estado, porcentaje: x.estado === 'bien' ? porcentaje(d.respuesta, errores) : 0, errores: errores.slice(0, 12), consejo: corto(x.consejo, 320), corregido: errores.length ? corto(x.corregido, 4000) : '', repetido: igual.repetido, parecido: igual.repetido ? corto(igual.parecido, 240) : '' };
 }
 
 // Se parte de 100 y cada error resta según su gravedad. Hasta 60 palabras resta entero;

@@ -137,7 +137,7 @@ export function jugar(app, yo, t, anteriores, vista) {
 
   /* ----- Tres aciertos seguidos ----- */
   function repaso(p, x, k) {
-    const cola = [], hechas = [], malas = [];
+    const cola = [], hechas = [(p.frase || p.enunciado || '').replace(/_{2,}/g, '____')], malas = [];
     let trae = null, marcador = null;
     const R = x.repaso;
     const traer = () => trae ??= practicar({ regla: x.regla, porque: x.porque, error: x.error || '', hechas: [...hechas, ...cola.map(q => q.frase || q.enunciado)].slice(-20).join('\n'), fallos: malas.slice(-5).join('\n') })

@@ -9,7 +9,7 @@ export const FIREBASE = {
 
 // Dirección del servicio de la carpeta corrector/ (correcciones con Claude), sin barra al final.
 // Con null no hay repaso y las redacciones las califica el profesor.
-export const SERVICIO = null;
+export const SERVICIO = 'https://hello-corrector.hello-ingles-2026.workers.dev';
 
 // Huella de la palabra del profesor (la palabra no está escrita aquí).
 export const HUELLA = '9c2e97d6ed4fdf0051b97c76804aec5ae8f6b1d62320589ea4bd560c3fb547d6';
