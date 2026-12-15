@@ -1,5 +1,199 @@
 {
- "version": 3,
+ "version": 4,
  "limpiarHasta": 3,
- "lecciones": {}
+ "lecciones": {
+  "present-simple": {
+   "orden": 0,
+   "creado": 1797309437431,
+   "titulo": "Present simple",
+   "descripcion": "",
+   "contenido": "## Para afirmar\nCuenta lo que haces siempre o lo que es verdad. Con he, she e it el verbo lleva **-s**, porque es la tercera persona.\n> {I|You|We|They} work every day.\n> {He|She|It} works every day.\n\n## Para negar\nEl verbo necesita un ayudante: **don’t** o **doesn’t**. Doesn’t ya lleva la -s, y por eso el verbo la pierde.\n> {I|You|We|They} don’t work here.\n> {He|She|It} doesn’t work here.\n\n## Para preguntar\n**Do** o **Does** va al inicio, para avisar que es una pregunta. Does ya lleva la -s, así que el verbo va sin ella.\n> Do {I|you|we|they} work here?\n> Does {he|she|it} work here?",
+   "quizzes": {
+    "afirmar": {
+     "titulo": "Afirmar",
+     "dificultad": "facil",
+     "correccion": "inmediata",
+     "orden": 0,
+     "creado": 1797309437361,
+     "preguntas": [
+      {
+       "tipo": "opcion",
+       "complejidad": "recordar",
+       "enunciado": "She ___ in Lima.",
+       "opciones": [
+        "live",
+        "lives",
+        "living"
+       ],
+       "correcta": 1,
+       "explicacion": "Con she el verbo lleva -s, porque es la tercera persona."
+      },
+      {
+       "tipo": "clasificar",
+       "complejidad": "comprender",
+       "enunciado": "¿Work o works?",
+       "casillas": [
+        {
+         "nombre": "Work",
+         "items": [
+          "I",
+          "you",
+          "we",
+          "they"
+         ]
+        },
+        {
+         "nombre": "Works",
+         "items": [
+          "he",
+          "she",
+          "it"
+         ]
+        }
+       ],
+       "explicacion": "Solo he, she e it llevan -s, porque son la tercera persona del singular."
+      },
+      {
+       "tipo": "completar",
+       "complejidad": "aplicar",
+       "enunciado": "Completa con play.",
+       "frase": "I [play] tennis. He [plays] soccer.",
+       "explicacion": "Con I el verbo no cambia. Con he lleva -s, porque es la tercera persona."
+      },
+      {
+       "tipo": "escrita",
+       "complejidad": "aplicar",
+       "enunciado": "Escribe en inglés: «Nosotros hablamos inglés.»",
+       "respuestas": [
+        "We speak English."
+       ],
+       "explicacion": "Con we el verbo no cambia, porque la -s es solo para he, she e it."
+      },
+      {
+       "tipo": "escrita",
+       "complejidad": "aplicar",
+       "enunciado": "Escribe en inglés: «Ella lee libros.»",
+       "respuestas": [
+        "She reads books."
+       ],
+       "explicacion": "Con she el verbo lleva -s, porque es la tercera persona."
+      }
+     ]
+    },
+    "negar": {
+     "titulo": "Negar",
+     "dificultad": "facil",
+     "correccion": "inmediata",
+     "orden": 1,
+     "creado": 1797309437361,
+     "preguntas": [
+      {
+       "tipo": "opcion",
+       "complejidad": "recordar",
+       "enunciado": "He ___ like coffee.",
+       "opciones": [
+        "don’t",
+        "doesn’t",
+        "not"
+       ],
+       "correcta": 1,
+       "explicacion": "Con he se usa doesn’t, porque es la tercera persona."
+      },
+      {
+       "tipo": "banco",
+       "complejidad": "aplicar",
+       "enunciado": "Llena los huecos.",
+       "frase": "I [don’t] eat meat. She [doesn’t] drink milk.",
+       "distractores": [
+        "not"
+       ],
+       "explicacion": "I va con don’t. She va con doesn’t, porque es la tercera persona."
+      },
+      {
+       "tipo": "corregir",
+       "complejidad": "analizar",
+       "enunciado": "Encuentra el error.",
+       "frase": "She doesn’t [works>work] here.",
+       "explicacion": "Doesn’t ya lleva la -s, así que el verbo va sin ella."
+      },
+      {
+       "tipo": "escrita",
+       "complejidad": "aplicar",
+       "enunciado": "Escribe en inglés: «Yo no vivo aquí.»",
+       "respuestas": [
+        "I don’t live here."
+       ],
+       "explicacion": "Con I se niega con don’t, porque la -s es solo para he, she e it."
+      },
+      {
+       "tipo": "escrita",
+       "complejidad": "aplicar",
+       "enunciado": "Escribe en inglés: «Él no habla inglés.»",
+       "respuestas": [
+        "He doesn’t speak English."
+       ],
+       "explicacion": "Doesn’t ya lleva la -s, así que speak va sin ella."
+      }
+     ]
+    },
+    "preguntar": {
+     "titulo": "Preguntar",
+     "dificultad": "facil",
+     "correccion": "inmediata",
+     "orden": 2,
+     "creado": 1797309437361,
+     "preguntas": [
+      {
+       "tipo": "opcion",
+       "complejidad": "recordar",
+       "enunciado": "___ you speak English?",
+       "opciones": [
+        "Do",
+        "Does",
+        "Are"
+       ],
+       "correcta": 0,
+       "explicacion": "Con you se usa do, porque does es solo para he, she e it."
+      },
+      {
+       "tipo": "completar",
+       "complejidad": "aplicar",
+       "enunciado": "Completa con do o does.",
+       "frase": "[Do] they live here? [Does] he work here?",
+       "explicacion": "They va con do. He va con does, porque es la tercera persona."
+      },
+      {
+       "tipo": "ordenar",
+       "complejidad": "analizar",
+       "enunciado": "Arma la pregunta. Sobra una palabra.",
+       "frase": "Does she like coffee?",
+       "distractores": [
+        "likes"
+       ],
+       "explicacion": "Does ya lleva la -s, así que like va sin ella."
+      },
+      {
+       "tipo": "escrita",
+       "complejidad": "aplicar",
+       "enunciado": "Escribe en inglés: «¿Tú juegas fútbol?»",
+       "respuestas": [
+        "Do you play soccer?",
+        "Do you play football?"
+       ],
+       "explicacion": "Do va al inicio para avisar que es una pregunta, y con you el verbo no cambia."
+      },
+      {
+       "tipo": "escrita",
+       "complejidad": "aplicar",
+       "enunciado": "Escribe en inglés: «¿Ella vive aquí?»",
+       "respuestas": [
+        "Does she live here?"
+       ],
+       "explicacion": "Does ya lleva la -s, así que live va sin ella."
+      }
+     ]
+    }
+   }
+  }
+ }
 }
