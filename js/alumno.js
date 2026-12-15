@@ -208,12 +208,14 @@ export function tarjeta(p) {
 }
 function guia(app, yo, id) {
   let vivo = true, i = 0, teclas = null;
+  const vista = emisor(yo.id, id, 'guia');
   db.leer('lecciones/' + id).then(l => {
     if (!vivo) return;
     if (!l || l.oculta) return ir('');
     const P = tarjetas(l.contenido, l.titulo);
     if (!P.length) return ir('');
     const pinta = () => {
+      vista.lee(i);
       const fin = i === P.length - 1;
       const seguir = () => { suena('toque'); if (!fin) { i++; return pinta(); } db.poner(`alumnos/${yo.id}/guias/${id}`, true); const q = visibles({ ...l })[0]; ir(q ? `quiz/${id}/${q.id}` : ''); };
       teclas = e => { if (e.key === 'ArrowRight') seguir(); if (e.key === 'ArrowLeft' && i) { i--; pinta(); } };
@@ -226,7 +228,7 @@ function guia(app, yo, id) {
   });
   const oye = e => teclas?.(e);
   addEventListener('keydown', oye);
-  return () => { vivo = false; removeEventListener('keydown', oye); };
+  return () => { vivo = false; vista.soltar(); removeEventListener('keydown', oye); };
 }
 
 /* ---------- Quiz ---------- */
@@ -249,7 +251,7 @@ function quiz(app, yo, lid, qid, nuevo) {
     if (!vivo) return;
     if (nuevo) history.replaceState(null, '', `#/quiz/${lid}/${qid}`);
     db.poner(`alumnos/${yo.id}/vivo`, t.id);
-    vista = emisor(yo.id, t.id);
+    vista = emisor(yo.id, lid, qid, t.id);
     jugar(app, yo, t, lista(I), vista);
   })();
   return () => { vivo = false; vista?.soltar(); db.quitar(`alumnos/${yo.id}/vivo`); };

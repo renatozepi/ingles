@@ -3,7 +3,9 @@ import { h, llenar, lista, porOrden, nuevoId, copia, cuando, duracion, aviso, co
 import { FORMATOS, COMPLEJIDAD, DIFICULTAD, validar, solucion, resumen, calificar } from './preguntas.js';
 import { montarPregunta } from './pregunta-ui.js';
 import { icono, pieza, suena } from './arte.js';
-import { tira, cuadros, SIGNO } from './cuerda.js';
+import { tira } from './cuerda.js';
+import { panelVivo, estirar } from './envivo.js';
+import { camino, tarea } from './curso.js';
 import { respuestas, elegir, letra, nivel, tarjetas, tarjeta, COLORES } from './alumno.js';
 import { ir, dejarDeSerProfesor } from './app.js';
 
@@ -13,16 +15,18 @@ const volver = (a, nombre, clase = '') => h('a', { class: 'redondo ' + clase, hr
 const pct = (a, n) => Math.round(100 * a / n);
 
 export function montar(app, ruta) {
+  if (ruta[0] === 'curso' && ruta[2]) return tarea(app, ruta[1], ruta[2], ruta[3]);
   const enLecciones = ['lecciones', 'leccion', 'quiz'].includes(ruta[0]);
   const cuerpo = h('main', { class: 'despacho' });
   const enlace = (a, ic, texto, activo) => h('a', { href: P + a, 'aria-current': activo ? 'page' : null }, icono(ic), texto);
   llenar(app, h('div', { class: 'profesor' },
     h('header', { class: 'mando' },
       h('div', { class: 'logo' }, h('img', { src: 'icono.svg', alt: '', width: 34, height: 34 }), h('span', {}, 'Hello')),
-      h('nav', { 'aria-label': 'Secciones' }, enlace('alumnos', 'gente', 'Alumnos', !enLecciones), enlace('lecciones', 'libro', 'Lecciones', enLecciones)),
+      h('nav', { 'aria-label': 'Secciones' }, enlace('alumnos', 'gente', 'Alumnos', !enLecciones && ruta[0] !== 'curso'), enlace('curso', 'libro', 'Curso', ruta[0] === 'curso'), enlace('lecciones', 'mas', 'Agregar', enLecciones)),
       redondo('salir', 'Salir de la vista de profesor', dejarDeSerProfesor)),
     enLaNube ? null : h('p', { class: 'sin-nube' }, 'Base de datos sin conectar: todo se guarda solo en este navegador.'),
     cuerpo));
+  if (ruta[0] === 'curso') return camino(cuerpo);
   if (ruta[0] === 'lecciones') return lecciones(cuerpo);
   if (ruta[0] === 'leccion') return leccion(cuerpo, ruta[1]);
   if (ruta[0] === 'quiz') return quiz(cuerpo, ruta[1], ruta[2]);
@@ -44,7 +48,7 @@ function alumnos(el, aid, tid) {
     if (id === elegido) return;
     sueltaI?.(); sueltaD?.(); elegido = id; I = undefined; D = null;
     if (!id) return;
-    sueltaI = db.escuchar('intentos/' + id, v => { I = v || {}; if (D) pintaVivo(false); pintaDetalle(); });
+    sueltaI = db.escuchar('intentos/' + id, v => { I = v || {}; if (D) pintaVivo(); pintaDetalle(); estirar(caja); });
     sueltaD = db.escuchar('directo/' + id, llegaVivo);
   };
   const foto = a => h('span', { class: 'foto' + (a.enLinea ? ' viva' : ''), title: a.enLinea ? 'Conectado' : a.visto ? 'Entró ' + cuando(a.visto) : '' }, letra(a.nombre));
@@ -86,34 +90,15 @@ function alumnos(el, aid, tid) {
       destrezas(todos),
       todos.length ? h('div', { class: 'historial' }, todos.map(t => h('a', { href: `${P}alumnos/${elegido}/${t.id}`, title: t.fin ? cuando(t.fin) : 'Sin terminar' }, pieza(t.fin ? 'trofeo' : 'espera', t.fin ? 'ambar' : 'celeste', 'chica'), h('span', {}, t.titulo), tira(t.R.notas), h('b', {}, t.fin && t.R.pct != null ? t.R.pct + ' %' : '…')))) : null);
   }
-  // La pregunta que tiene delante el alumno, tal como la ve y según la va respondiendo.
-  const caja = h('section', { class: 'vivo', 'aria-label': 'En vivo' });
-  let D = null, sueltaD = null, reloj = null;
-  const FASE = { quiz: i => `Pregunta ${i + 1}`, practica: () => 'Práctica', historia: () => 'Historia nueva' };
-  function pintaVivo(escribe) {
-    const t = I?.[D.t], p = JSON.parse(D.p), r = D.r == null ? null : JSON.parse(D.r), vale = solucion(p);
-    const m = montarPregunta(p, { semilla: D.s, respuesta: r });
-    if (D.e) m.marcar(typeof D.n === 'number' ? D.n : null);
-    m.el.setAttribute('inert', '');
-    const marca = D.e ? h('span', { class: 'sello ' + D.e }, icono(SIGNO[D.e]), D.pct || { bien: 'Bien', medio: 'A medias', mal: 'Mal', revisar: 'Enviado' }[D.e]) : h('span', { class: 'sello escribe', hidden: !escribe }, icono('escrita'), 'Respondiendo');
-    llenar(caja, h('div', { class: 'fila entre' }, h('h2', {}, tid ? 'En vivo' : t?.titulo || 'En vivo'), marca),
-      tid || !t ? null : cuadros(resumen(t).notas, { actual: D.i, alTocar: i => { elegir(D.t, i); ir(`profesor/alumnos/${elegido}/${D.t}`); } }),
-      h('div', { class: 'vivo-hoja' }, h('div', { class: 'fila entre' }, h('h3', {}, pieza(p.tipo, 'morado', 'chica'), FASE[D.fase](D.i)),
-        D.racha == null ? null : h('div', { class: 'racha chica', role: 'img', 'aria-label': `${D.racha} de 3 seguidas` }, [0, 1, 2].map(j => h('b', { class: j < D.racha ? 'si' : '' }, icono('si'))))), m.el),
-      D.regla ? h('p', { class: 'patron' }, icono('chispa'), h('span', {}, D.regla)) : null,
-      vale ? h('p', { class: 'vale', lang: 'en' }, icono('si'), h('span', {}, vale)) : null);
-    for (const x of caja.querySelectorAll('textarea')) { x.style.height = 'auto'; x.style.height = x.scrollHeight + 4 + 'px'; }
-    clearTimeout(reloj);
-    if (escribe) reloj = setTimeout(() => { const x = caja.querySelector('.escribe'); if (x) x.hidden = true; }, 2000);
-  }
+  const panel = panelVivo(), caja = panel.el;
+  let D = null, sueltaD = null;
+  const pintaVivo = () => { const t = I?.[D.t]; panel.pintar(D, tid ? {} : { titulo: t?.titulo, t, alTocar: i => { elegir(D.t, i); ir(`profesor/alumnos/${elegido}/${D.t}`); } }); };
   function llegaVivo(v) {
     const antes = D;
     D = v?.p ? v : null;
     if (!D) return antes && pintaDetalle();
-    pintaVivo(!!antes && antes.p === D.p && antes.r !== D.r);
-    if (!antes || antes.t !== D.t) pintaDetalle();
-    // Recién puesta en la página ya se puede medir el alto del texto.
-    if (!antes) pintaVivo(false);
+    pintaVivo();
+    if (!antes || antes.t !== D.t) { pintaDetalle(); estirar(caja); }
   }
   const s = db.escuchar('alumnos', v => {
     A = v || {};
@@ -121,7 +106,7 @@ function alumnos(el, aid, tid) {
     else if (!elegido && matchMedia('(min-width: 800px)').matches) seguir(orden()[0]?.id || null);
     pintaLado(); pintaDetalle();
   });
-  return () => { s(); sueltaI?.(); sueltaD?.(); clearTimeout(reloj); };
+  return () => { s(); sueltaI?.(); sueltaD?.(); panel.soltar(); };
 }
 
 // En qué acierta y en qué falla, de lo más flojo a lo más fuerte.
@@ -173,7 +158,7 @@ function lecciones(el) {
       await db.unir('lecciones', Object.fromEntries(n.map((l, k) => [l.id + '/orden', k])));
     };
     llenar(el,
-      h('div', { class: 'fila entre' }, h('h1', {}, 'Lecciones'), h('div', { class: 'fila' },
+      h('div', { class: 'fila entre' }, h('h1', {}, 'Agregar'), h('div', { class: 'fila' },
         h('button', { class: 'boton blanco', onclick: () => pedir(L) }, icono('chispa'), 'Pedir a Claude'),
         h('button', { class: 'boton', onclick: async () => {
           const id = nuevoId();

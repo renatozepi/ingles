@@ -109,6 +109,22 @@ export function calificar(p, r) {
   }
 }
 
+// La respuesta correcta con la misma forma que la del alumno, para enseñar la pregunta resuelta.
+export function respuestaDe(p) {
+  const cada = (n, f) => Object.fromEntries(Array.from({ length: n }, (_, i) => [i, f(i)]));
+  switch (p.tipo) {
+    case 'opcion': case 'vf': return p.correcta;
+    case 'varias': return [...p.correctas];
+    case 'completar': return huecos(p).map(x => x.acepta[0]);
+    case 'banco': return cada(huecos(p).length, i => [i]);
+    case 'ordenar': return { 0: palabrasOrden({ frase: p.frase }).fichas.map((_, i) => i) };
+    case 'clasificar': { const f = fichasCasillas(p); return cada(p.casillas.length, z => f.flatMap((x, i) => x.z === z ? [i] : [])); }
+    case 'emparejar': return cada(p.pares.length, i => [i]);
+    case 'corregir': { const w = palabrasConError(p.frase), i = w.findIndex(x => x.bien); return { i, texto: w[i].bien[0] }; }
+    default: return solucion(p);
+  }
+}
+
 export function solucion(p) {
   switch (p.tipo) {
     case 'opcion': return p.opciones[p.correcta];
