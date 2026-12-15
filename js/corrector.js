@@ -2,6 +2,7 @@
 import { db } from './datos.js';
 import { SERVICIO } from './config.js';
 import { solucion, enTexto } from './preguntas.js';
+import { enProsa } from './formato.js';
 
 export const hayIA = !!SERVICIO;
 export const PASA = 90; // Un texto se acepta con más de este porcentaje.
@@ -28,7 +29,7 @@ export function fallosDe(intentos, fuera) {
 }
 
 // La guía tal como la lee el alumno, para que Claude sepa qué se ha explicado.
-export const guiaTexto = c => String(c || '').replace(/\{([^{}]+)\}/g, (_, x) => x.split('|').join(' / ')).slice(0, 5000);
+export const guiaTexto = c => enProsa(c).slice(0, 5000);
 export const preguntar = datos => llamar('preguntar', datos);
 export const explicar = (p, r, leccion, fallos, guia = '') => llamar('explicar', {
   leccion, guia, tipo: p.tipo, enunciado: p.enunciado || '', fallos,

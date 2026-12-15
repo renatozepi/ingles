@@ -8,6 +8,8 @@ import { caja } from './duda.js';
 import { jugar } from './jugar.js';
 import { emisor } from './directo.js';
 import { decir } from './voz.js';
+import { claseDe, bloques } from './formato.js';
+import { GRAFICOS } from './graficos.js';
 import { sesion, ir, pintar, probarPalabra } from './app.js';
 
 let soltarPresencia = null;
@@ -178,7 +180,7 @@ export function tarjetas(contenido, titulo) {
       if (!partes.length) partes.push({ t: titulo, x: [] });
       const p = partes.at(-1);
       // El texto que va justo debajo del título es su subtítulo explicativo.
-      if (!p.sub && !p.x.length && !/^[->] /.test(l)) p.sub = l; else p.x.push(l);
+      if (!p.sub && !p.x.length && !claseDe(l)) p.sub = l; else p.x.push(l);
     }
   }
   return partes;
@@ -202,8 +204,8 @@ const liso = l => l.replace(/[{}]/g, '');
 // Una frase en inglés que se oye; con {I|You} lleva juntas todas las que siguen la regla.
 export const frase = l => /\{[^}]*\|/.test(l) ? conGrupos(l, true) : h('button', { type: 'button', class: 'frase-oir', lang: 'en', 'aria-label': 'Escuchar: ' + liso(l), onclick: () => decir(liso(l).replace(/\*/g, '')) }, pieza('escuchar', 'celeste', 'chica'), h('span', { html: enLinea(liso(l)) }));
 export function tarjeta(p) {
-  return h('article', { class: 'tarjeta' }, h('header', {}, h('h1', {}, p.t), p.sub ? h('p', { class: 'sub', html: enLinea(p.sub) }) : null), p.x.map(l =>
-    /^[->] .*\{[^}]*\|/.test(l) ? conGrupos(l.slice(2), l[0] === '>')
+  return h('article', { class: 'tarjeta' }, h('header', {}, h('h1', {}, p.t), p.sub ? h('p', { class: 'sub', html: enLinea(p.sub) }) : null), bloques(p.x).map(({ c, L: [l, ...mas] }) => GRAFICOS[c] ? GRAFICOS[c]([l, ...mas])
+    : /^[->] .*\{[^}]*\|/.test(l) ? conGrupos(l.slice(2), l[0] === '>')
     : /^> /.test(l) ? frase(l.slice(2))
     : /^- /.test(l) ? h('div', { class: 'regla', html: enLinea(liso(l.slice(2))) }) : h('p', { html: enLinea(l) })));
 }

@@ -253,3 +253,33 @@ dialog { margin: auto; border: 0; padding: 1.6rem; width: min(26rem, calc(100vw 
   .yo > span:first-child { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fila-e { flex-wrap: wrap; } .fila-e .campo { flex: 1 1 55%; } .notas-b { grid-template-columns: 1fr 1fr; } .cuadro { width: 50px; height: 56px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .entra { opacity: 1; transform: none; } }
+
+/* Gráficos de la guía */
+.tarjeta mark { white-space: nowrap; }
+.tarjeta { --azul: rgb(22 38 102 / .16); }
+.marco-g { border: 2px solid var(--azul); border-radius: 24px; background: var(--blanco); overflow: clip; }
+.tarjeta .tabla-g, .tiempos-g, .reparto-g { display: grid; gap: .9rem; min-width: 0; }
+.tabla-g table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.tabla-g thead th { position: sticky; top: 0; z-index: 1; padding: .75rem .35rem; background: var(--s); color: var(--t); font-weight: 800; font-size: .98rem; line-height: 1.2; text-align: center; border-bottom: 2px solid var(--azul); }
+.tabla-g tr > * + * { border-left: 2px solid var(--azul); }
+.tabla-g tbody td, .tabla-g tbody th { padding: 0; } .tabla-g tbody tr + tr > * { border-top: 1px solid rgb(22 38 102 / .07); }
+.tabla-g td button { width: 100%; min-height: 50px; padding: .4rem .3rem; font-weight: 700; font-size: 1.14rem; line-height: 1.2; transition: background .15s; } .tabla-g td button:hover { background: var(--suave); } .tabla-g td button:active { background: var(--morado-s); }
+.tabla-g td button:focus-visible { outline-offset: -4px; }
+.tabla-g mark { background: none; padding: 0; border-radius: 0; color: var(--morado-b); font-weight: 900; } .tabla-g small { display: block; font-size: .84rem; font-weight: 600; color: var(--gris); }
+.tabla-g .tiempo-g { padding: .4rem .6rem .4rem .9rem; text-align: left; font-weight: 800; font-size: 1rem; line-height: 1.2; color: var(--t); } .tiempo-g::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: .5rem; border-radius: 50%; background: var(--c); }
+.fichas-g { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
+.fichas-g button { --f: var(--s, var(--morado-s)); min-height: 2.75rem; min-width: 2.75rem; padding: .2rem .85rem; border-radius: 14px; background: var(--f); color: var(--t, var(--morado-t)); font-weight: 800; transition: background .15s, color .15s; }
+.fichas-g button[aria-pressed=true] { background: var(--b, var(--morado-b)); color: #fff; } .fichas-g .ambar[aria-pressed=true] { background: var(--ambar); color: #4A3000; }
+.linea-g { padding: 1rem 1rem 0; } .linea-g svg { display: block; width: 100%; max-width: 30rem; margin-inline: auto; overflow: visible; } .linea-g path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.linea-g .eje, .linea-g .punta { stroke: var(--linea); stroke-width: 7; } .linea-g .hoy { stroke: var(--azul); stroke-width: 3; stroke-dasharray: 1 8; } .linea-g circle { fill: var(--c); transform-box: fill-box; transform-origin: center; } .linea-g .crece { stroke: var(--c); stroke-width: 11; stroke-dasharray: 1; animation: crece .45s ease-out both; }
+.linea-g .nace { animation: nace .35s cubic-bezier(.3, 1.5, .5, 1) both; } .linea-g .onda { opacity: .3; animation: onda 1.6s ease-out infinite; }
+@keyframes nace { from { transform: scale(0); } } @keyframes crece { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } } @keyframes onda { from { transform: scale(.9); opacity: .4; } to { transform: scale(2); opacity: 0; } }
+.cuando-g { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 32rem; margin-inline: auto; padding: .1rem 1rem .9rem; text-align: center; font-size: .92rem; font-weight: 700; color: var(--gris); }
+.formula-g { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem; padding: 1rem; border-top: 2px solid var(--azul); } .formula-g b { padding: .45rem 1rem; border-radius: 14px; background: var(--suave); font-size: 1.2rem; } .formula-g .clave { background: var(--s); color: var(--t); } .formula-g i { font-style: normal; font-weight: 900; color: var(--gris); }
+.dice-g { display: flex; align-items: center; gap: .9rem; width: 100%; padding: .9rem 1.1rem; border-top: 2px solid var(--azul); font-weight: 700; font-size: 1.15rem; text-align: left; } .dice-g:hover { background: var(--suave); } .dice-g:focus-visible { outline-offset: -5px; border-radius: 20px; }
+.barra-g { display: flex; gap: 5px; height: 62px; } .barra-g i { display: grid; place-items: center; min-width: 2.6rem; border-radius: 12px; background: var(--s); color: var(--t); font-style: normal; font-weight: 900; font-size: 1.5rem; } .barra-g i:first-child { border-radius: 22px 12px 12px 22px; } .barra-g i:last-child { border-radius: 12px 22px 22px 12px; }
+.reparto-g section { padding: 1rem; border: 2px solid var(--azul); border-radius: 24px; } .reparto-g h2 { margin-bottom: .7rem; color: var(--t); font-size: 1.15rem; } .reparto-g section div { display: flex; flex-wrap: wrap; gap: .4rem; } .reparto-g button { min-height: 2.75rem; padding: .2rem .8rem; border-radius: 14px; background: var(--s); color: var(--t); font-weight: 800; }
+.piezas-g { border: 2px solid var(--azul); border-radius: 24px; overflow: clip; } .piezas-g button { display: grid; grid-template-columns: minmax(0, 2fr) 2.2rem minmax(0, 3fr); align-items: center; width: 100%; min-height: 60px; padding: .5rem .8rem; font-size: 1.2rem; font-weight: 700; } .piezas-g button:hover { background: var(--suave); } .piezas-g button:focus-visible { outline-offset: -5px; border-radius: 20px; } .piezas-g button + button { border-top: 2px solid var(--azul); }
+.piezas-g span:first-child { text-align: right; } .piezas-g span:last-child { display: flex; gap: 3px; } .piezas-g > button > i { justify-self: center; width: 9px; height: 9px; border: solid var(--gris); border-width: 3px 3px 0 0; rotate: 45deg; border-radius: 2px; }
+.piezas-g b { padding: .25rem .5rem; border-radius: 10px; background: var(--suave); } .piezas-g .quita { background: var(--rojo-s); color: var(--rojo-t); text-decoration: line-through 3px; } .piezas-g .pone { background: var(--verde-s); color: var(--verde-t); }
+@media (prefers-reduced-motion: reduce) { .linea-g * { animation: none !important; } }

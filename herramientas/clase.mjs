@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { FIREBASE } from '../js/config.js';
 import { validar, resumen, FORMATOS, COMPLEJIDAD, enTexto, solucion, estadoDe } from '../js/preguntas.js';
+import { claseDe, problemas } from '../js/formato.js';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SEMILLA = path.join(RAIZ, 'contenido/semilla.json');
@@ -76,9 +77,11 @@ const ORDENES = {
   },
   async leccion() {
     const l = leerJson(args[0]), todas = await leer('lecciones') || {}, lid = l.id || id(); delete l.id;
-    const sinSub = String(l.contenido || '').split(/^## /m).slice(1).map(x => x.split('\n').filter(y => y.trim())).filter(x => !x[1] || /^[->] /.test(x[1]));
+    const sinSub = String(l.contenido || '').split(/^## /m).slice(1).map(x => x.split('\n').filter(y => y.trim())).filter(x => !x[1] || claseDe(x[1]));
     // Un pronombre suelto donde caben otros con la misma regla: van juntos, {I|You|We|They}. Si solo vale uno, {I}.
     const solos = String(l.contenido || '').split('\n').filter(x => /^[->] /.test(x) && /(^[->] |[.?!=] |\b(?:do|does|did|am|is|are|was|were|have|has|can|will|don't|doesn't) )\**(I|you|we|they|he|she|it)\b/i.test(x));
+    const mal = problemas(l.contenido);
+    if (mal.length) morir(`La guía tiene gráficos mal escritos:\n- ${mal.join('\n- ')}`);
     if (solos.length) morir(`Agrupa los pronombres que siguen la misma regla, por ejemplo {I|You|We|They}:\n${solos.join('\n')}`);
     if (sinSub.length) morir(`Falta el subtítulo explicativo debajo de: ${sinSub.map(x => x[0]).join(', ')}`);
     Object.values(l.quizzes || {}).forEach(q => revisar(q));
