@@ -80,7 +80,7 @@ export function tarea(app, lid, tid, aid) {
         // Un punto rojo en la pregunta donde está cada alumno.
         [...tiras.querySelectorAll('.cuadro')].forEach((c, j) => { const q = aqui.filter(x => x.d.i === j).map(x => x.nombre); if (q.length) { c.classList.add('hay'); c.title = q.join(', '); } });
         const caja = tiras.firstChild, c = caja.children[i];
-        caja.scrollLeft = c.offsetLeft - caja.offsetLeft - caja.clientWidth / 2 + c.clientWidth / 2;
+        caja.scrollLeft = c.offsetLeft - caja.clientWidth / 2 + c.clientWidth / 2;
       }
     }
     if (aid) return seguido(p, P, yo, esta);
