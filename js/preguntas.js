@@ -13,7 +13,7 @@ export const FORMATOS = {
   emparejar:  { nombre: 'Emparejar', pista: 'Unir cada elemento con su pareja', enunciado: 'Une las parejas.' },
   corregir:   { nombre: 'Encontrar el error', pista: 'Se toca lo que está mal y se corrige', enunciado: 'Encuentra el error.' },
   escuchar:   { nombre: 'Dictado', pista: 'Se escucha una frase y se escribe', enunciado: '¿Qué oyes?' },
-  abierta:    { nombre: 'Redacción', pista: 'Texto libre que calificas tú', enunciado: 'Escribe un texto corto.' },
+  abierta:    { nombre: 'Redacción', pista: 'Texto libre', enunciado: 'Escribe un texto corto.' },
 };
 
 export const COMPLEJIDAD = {
@@ -192,4 +192,4 @@ export function resumen(intento) {
     sobre: calificadas.length, pct: calificadas.length ? Math.round(100 * suma / calificadas.length) : null,
   };
 }
-export const estadoDe = x => !x ? 'nada' : typeof x.n !== 'number' ? 'revisar' : x.n >= 0.999 ? 'bien' : x.n > 0 ? 'medio' : 'mal';
+export const estadoDe = x => !x ? 'nada' : x.ok ? 'bien' : typeof x.n !== 'number' ? 'revisar' : x.n >= 0.999 ? 'bien' : x.n > 0 ? 'medio' : 'mal';

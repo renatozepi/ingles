@@ -1,6 +1,7 @@
 import { conectar, db } from './datos.js';
 import { HUELLA, LARGO } from './config.js';
 import { sha, aviso } from './util.js';
+import { callar } from './voz.js';
 import * as alumno from './alumno.js';
 import * as profesor from './profesor.js';
 
@@ -18,7 +19,7 @@ export function pintar() {
   salir?.(); salir = null;
   document.querySelectorAll('dialog').forEach(d => d.close());
   document.querySelectorAll('.confeti').forEach(c => c.remove());
-  window.speechSynthesis?.cancel();
+  callar();
   const ruta = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   if (sesion.profesor) {
     document.body.className = 'es-profesor';

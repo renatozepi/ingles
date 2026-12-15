@@ -1,9 +1,12 @@
 import { db } from './datos.js';
 import { h, llenar, lista, porOrden, sha, nuevoId, duracion, aviso, confirmar, esc } from './util.js';
-import { DIFICULTAD, calificar, solucion, enTexto, resumen, estadoDe } from './preguntas.js';
-import { montarPregunta, decir } from './pregunta-ui.js';
-import { icono, pieza, suena, silencio, confeti } from './arte.js';
+import { DIFICULTAD, solucion, enTexto, resumen, estadoDe } from './preguntas.js';
+import { icono, pieza, suena, confeti } from './arte.js';
 import { cuadros, DICE, SIGNO } from './cuerda.js';
+import { revisarAlFinal } from './corrector.js';
+import { jugar } from './jugar.js';
+import { emisor } from './directo.js';
+import { decir } from './voz.js';
 import { sesion, ir, pintar, probarPalabra } from './app.js';
 
 let soltarPresencia = null;
@@ -16,8 +19,14 @@ export function montar(app, ruta) {
   const yo = sesion.alumno;
   if (!yo) { soltarPresencia?.(); soltarPresencia = null; return entrada(app); }
   if (!soltarPresencia) {
-    soltarPresencia = db.presencia(`alumnos/${yo.id}/enLinea`);
-    db.unir(`alumnos/${yo.id}`, { visto: db.ahora() });
+    soltarPresencia = () => {};
+    db.quitar('directo/' + yo.id); db.quitar(`alumnos/${yo.id}/vivo`); // Por si se cerró la página en mitad de un quiz.
+    db.leer(`alumnos/${yo.id}/nombre`).then(n => {
+      if (sesion.alumno?.id !== yo.id) return;
+      if (!n) { soltarPresencia = null; sesion.alumno = null; return ir(''); } // La cuenta ya no existe.
+      soltarPresencia = db.presencia(`alumnos/${yo.id}/enLinea`);
+      db.unir(`alumnos/${yo.id}`, { visto: db.ahora() });
+    }).catch(() => { soltarPresencia = null; });
   }
   if (ruta[0] === 'leccion') return guia(app, yo, ruta[1]);
   if (ruta[0] === 'quiz') return quiz(app, yo, ruta[1], ruta[2], ruta[3] === 'nuevo');
@@ -28,50 +37,69 @@ export function montar(app, ruta) {
 async function entrarPorEnlace(id) {
   const a = await db.leer('alumnos/' + id);
   if (a?.nombre) sesion.alumno = { id, nombre: a.nombre };
-  else aviso('Ese enlace ya no sirve. Entra con tu nombre y tu número.', true);
+  else aviso('Ese enlace ya no sirve. Entra con tu número.', true);
   ir('');
 }
 
-/* ---------- Entrada, paso a paso ---------- */
+/* ---------- Entrada: número, y el nombre solo la primera vez ---------- */
 function entrada(app) {
-  let nombre = '', pin = '';
-  const marco = (...x) => llenar(app, h('main', { class: 'entrada' }, h('div', { class: 'logo' }, h('img', { src: 'icono.svg', alt: '', width: 44, height: 44 }), 'Hello'), h('div', { class: 'paso' }, x)));
-  const idDe = async () => (await sha(`deep-end/alumno/${nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')}/${pin}`)).slice(0, 24);
+  let pin = '', teclas = null;
+  // Al tocar el logo se abre el teclado del móvil, para quien no tiene teclado físico.
+  const oculto = () => h('input', { class: 'oculto', tabindex: -1, 'aria-hidden': 'true', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', oninput: e => probarPalabra(e.target.value.trim()) });
+  const marco = (...x) => llenar(app, h('main', { class: 'entrada' }, h('label', { class: 'logo' }, h('img', { src: 'icono.svg', alt: '', width: 44, height: 44 }), 'Hello', oculto()), h('div', { class: 'paso' }, x)));
+  const idDe = async () => (await sha('deep-end/alumno/' + pin)).slice(0, 24);
   const dentro = (id, n) => { sesion.alumno = { id, nombre: n }; suena('bien'); pintar(); };
+  const otro = () => h('button', { class: 'boton ancho blanco', onclick: pedirPin }, 'No, probar otro número');
 
-  function pedirNombre() {
-    const boton = h('button', { class: 'boton ancho', disabled: !nombre }, 'Continuar');
-    const campo = h('input', { class: 'campo enorme', maxlength: 30, value: nombre, placeholder: 'Tu nombre', 'aria-label': 'Tu nombre', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false',
-      oninput: async e => { nombre = e.target.value.trim().replace(/\s+/g, ' '); boton.disabled = !nombre; await probarPalabra(nombre); } });
-    marco(h('h1', { lang: 'en' }, 'What’s your name?'), h('form', { onsubmit: e => { e.preventDefault(); if (nombre) { suena('toque'); pedirPin(); } } }, campo, boton));
-  }
   function pedirPin() {
     pin = '';
     const puntos = h('div', { class: 'puntos', role: 'status' });
     const dibuja = () => { llenar(puntos, [0, 1, 2, 3].map(i => h('i', { class: i < pin.length ? 'lleno' : '' }, pin[i] || ''))); puntos.setAttribute('aria-label', `${pin.length} de 4 cifras`); };
     const pulsa = async k => {
-      if (k === 'borra') pin = pin.slice(0, -1); else if (pin.length < 4) pin += k;
+      if (k !== 'borra' && pin.length === 4) return;
+      pin = k === 'borra' ? pin.slice(0, -1) : pin + k;
       suena('toque'); dibuja();
       if (pin.length < 4) return;
-      const id = await idDe(), a = await db.leer('alumnos/' + id);
-      if (a) dentro(id, a.nombre); else primeraVez(id);
+      teclas = null;
+      const id = await idDe();
+      try { const a = await db.leer('alumnos/' + id); if (a?.nombre) saludar(id, a.nombre); else primeraVez(id); }
+      catch { aviso('No se pudo entrar. Revisa tu internet.', true); pedirPin(); }
     };
     dibuja();
-    marco(letra(nombre), h('h1', {}, 'Tu número secreto'), puntos,
+    marco(h('h1', {}, 'Tu número secreto'), puntos,
       h('div', { class: 'teclado' }, [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => h('button', { onclick: () => pulsa(String(n)) }, n)),
-        h('button', { class: 'plano', 'aria-label': 'Cambiar nombre', onclick: pedirNombre }, icono('atras')), h('button', { onclick: () => pulsa('0') }, 0), h('button', { class: 'plano', 'aria-label': 'Borrar', onclick: () => pulsa('borra') }, icono('no'))));
-    teclas = e => { if (/^\d$/.test(e.key)) pulsa(e.key); else if (e.key === 'Backspace') pulsa('borra'); };
+        h('span'), h('button', { onclick: () => pulsa('0') }, 0), h('button', { class: 'plano', 'aria-label': 'Borrar', onclick: () => pulsa('borra') }, icono('no'))));
+    teclas = e => { if (e.target.matches?.('input')) return; if (/^\d$/.test(e.key)) pulsa(e.key); else if (e.key === 'Backspace') pulsa('borra'); };
+  }
+  function saludar(id, nombre) {
+    marco(letra(nombre), h('h1', {}, `¡Hola, ${nombre}!`), h('button', { class: 'boton ancho verde', onclick: () => dentro(id, nombre) }, 'Entrar'), otro());
   }
   function primeraVez(id) {
-    teclas = null;
     marco(h('div', { class: 'pin-visto' }, [...pin].map(x => h('b', {}, x))), h('h1', {}, '¿Primera vez? Recuerda este número'),
-      h('button', { class: 'boton ancho verde', onclick: async () => { await db.poner('alumnos/' + id, { nombre, creado: db.ahora(), visto: db.ahora() }); dentro(id, nombre); } }, 'Sí, empezar'),
-      h('button', { class: 'boton ancho blanco', onclick: pedirPin }, 'No, probar otro número'));
+      h('button', { class: 'boton ancho verde', onclick: () => { suena('toque'); pedirNombre(id); } }, 'Sí, empezar'), otro());
   }
-  let teclas = null;
+  function pedirNombre(id) {
+    let nombre = '';
+    const boton = h('button', { class: 'boton ancho', disabled: true }, 'Continuar');
+    const campo = h('input', { class: 'campo enorme', maxlength: 30, placeholder: 'Tu nombre', 'aria-label': 'Tu nombre', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false',
+      oninput: e => { nombre = e.target.value.trim().replace(/\s+/g, ' '); boton.disabled = !nombre; probarPalabra(nombre); } });
+    const crear = async e => {
+      e.preventDefault();
+      if (!nombre || boton.disabled) return;
+      boton.disabled = true;
+      try {
+        const ya = await db.leer('alumnos/' + id);
+        if (ya?.nombre) { aviso('Ese número acaba de ocuparse. Elige otro.', true); return pedirPin(); }
+        await db.poner('alumnos/' + id, { nombre, creado: db.ahora(), visto: db.ahora() });
+        dentro(id, nombre);
+      } catch { boton.disabled = false; aviso('No se guardó tu nombre. Revisa tu internet.', true); }
+    };
+    marco(h('h1', { lang: 'en' }, 'What’s your name?'), h('form', { onsubmit: crear }, campo, boton));
+    campo.focus();
+  }
   const oye = e => teclas?.(e);
   addEventListener('keydown', oye);
-  pedirNombre();
+  pedirPin();
   return () => removeEventListener('keydown', oye);
 }
 
@@ -123,10 +151,10 @@ function inicio(app, yo) {
       const dx = [0, 1, 1.6, 1, 0, -1, -1.6, -1][v % 8], es = p === sig;
       const mios = p.q ? intentos.filter(x => x.qid === p.q.id).sort((a, b) => b.inicio - a.inicio) : [];
       const aMedias = mios[0] && !mios[0].fin, ultimo = mios.find(x => x.fin);
-      const ver = abierto === p.k;
-      return h('li', { style: { '--dx': dx }, class: ver ? 'abierto' : '' },
-        es && !ver ? h('span', { class: 'empieza' }, hechos || aMedias ? 'Sigue aquí' : 'Empieza') : null,
-        h('button', { class: 'nodo' + (p.listo ? ' listo' : '') + (es ? ' sigue' : ''), 'aria-expanded': String(ver), 'aria-label': p.q ? p.q.titulo : 'Guía de ' + p.l.titulo,
+      const ver = abierto === p.k, rotulo = aMedias ? 'A medias' : es ? (hechos ? 'Sigue aquí' : 'Empieza') : null;
+      return h('li', { style: { '--dx': dx }, class: (ver ? 'abierto' : '') + (aMedias ? ' a-medias' : '') },
+        rotulo && !ver ? h('span', { class: 'empieza' }, rotulo) : null,
+        h('button', { class: 'nodo' + (p.listo ? ' listo' : '') + (es ? ' sigue' : ''), 'aria-expanded': String(ver), 'aria-label': p.q ? p.q.titulo + (aMedias ? ', a medias' : '') : 'Guía de ' + p.l.titulo,
           onclick: () => { suena('toque'); abierto = ver ? null : p.k; pinta(); app.querySelector('.abierto')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }, icono(p.tipo === 'guia' ? 'libro' : p.listo ? 'si' : 'estrella')),
         p.q && p.listo && !ver ? tresEstrellas(estrellasDe(G.mejor[p.q.id])) : null,
         ver ? h('div', { class: 'ficha-n' }, h('h3', {}, p.q ? p.q.titulo : 'Guía rápida'),
@@ -145,15 +173,38 @@ export function tarjetas(contenido, titulo) {
   const partes = [];
   for (const l of String(contenido || '').split('\n')) {
     if (/^## /.test(l)) partes.push({ t: l.slice(3), x: [] });
-    else if (l.trim()) { if (!partes.length) partes.push({ t: titulo, x: [] }); partes.at(-1).x.push(l); }
+    else if (l.trim()) {
+      if (!partes.length) partes.push({ t: titulo, x: [] });
+      const p = partes.at(-1);
+      // El texto que va justo debajo del título es su subtítulo explicativo.
+      if (!p.sub && !p.x.length && !/^[->] /.test(l)) p.sub = l; else p.x.push(l);
+    }
   }
   return partes;
 }
+// «{I|you|we|they} work»: todas las palabras que siguen la misma regla, juntas en la misma frase.
+// Al tocar una, se oye la frase con ella; los demás grupos del mismo largo cambian a la vez.
+const partir = s => String(s).split(/(\{[^{}]+\})/).filter(Boolean).map(x => x[0] === '{' ? { g: x.slice(1, -1).split('|').map(y => y.trim()) } : { t: x });
+function conGrupos(texto, oir) {
+  const P = partir(texto).map(x => x.g?.length === 1 ? { t: x.g[0] } : x), pr = P.filter(x => x.g).sort((a, b) => b.g.length - a.g.length)[0], caja = h('div', { class: 'juntas' + (oir ? ' oye' : ''), lang: 'en' });
+  const con = i => P.map(x => x.t ?? (x.g.length === pr.g.length ? x.g[i] : x.g[0])).join('').replace(/\*/g, '');
+  if (!pr) return null;
+  const pinta = i => llenar(caja, P.map(x => x.t ? h('span', { html: enLinea(x.t).replace(/\*\*/g, '') })
+    : x === pr ? h('span', { class: 'grupo' }, x.g.map((y, k) => h('button', { type: 'button', 'aria-pressed': String(k === i), 'aria-label': con(k), onclick: () => { pinta(k); caja.querySelectorAll('.grupo button')[k].focus({ preventScroll: true }); decir(con(k)); } }, y)))
+    : h('mark', {}, x.g.length === pr.g.length ? x.g[i] : x.g.join(', '))),
+    oir ? h('button', { type: 'button', class: 'oir', 'aria-label': 'Escuchar: ' + con(i), onclick: () => decir(con(i)) }, pieza('escuchar', 'celeste', 'chica')) : null);
+  pinta(0);
+  return caja;
+}
 const enLinea = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<mark>$1</mark>');
+const liso = l => l.replace(/[{}]/g, '');
+// Una frase en inglés que se oye; con {I|You} lleva juntas todas las que siguen la regla.
+export const frase = l => /\{[^}]*\|/.test(l) ? conGrupos(l, true) : h('button', { type: 'button', class: 'frase-oir', lang: 'en', 'aria-label': 'Escuchar: ' + liso(l), onclick: () => decir(liso(l).replace(/\*/g, '')) }, pieza('escuchar', 'celeste', 'chica'), h('span', { html: enLinea(liso(l)) }));
 export function tarjeta(p) {
-  return h('article', { class: 'tarjeta' }, h('h1', {}, p.t), p.x.map(l =>
-    /^> /.test(l) ? h('button', { type: 'button', class: 'frase-oir', lang: 'en', 'aria-label': 'Escuchar: ' + l.slice(2), onclick: () => decir(l.slice(2).replace(/\*/g, '')) }, pieza('escuchar', 'celeste', 'chica'), h('span', { html: enLinea(l.slice(2)) }))
-    : /^- /.test(l) ? h('div', { class: 'regla', html: enLinea(l.slice(2)) }) : h('p', { html: enLinea(l) })));
+  return h('article', { class: 'tarjeta' }, h('header', {}, h('h1', {}, p.t), p.sub ? h('p', { class: 'sub', html: enLinea(p.sub) }) : null), p.x.map(l =>
+    /^[->] .*\{[^}]*\|/.test(l) ? conGrupos(l.slice(2), l[0] === '>')
+    : /^> /.test(l) ? frase(l.slice(2))
+    : /^- /.test(l) ? h('div', { class: 'regla', html: enLinea(liso(l.slice(2))) }) : h('p', { html: enLinea(l) })));
 }
 function guia(app, yo, id) {
   let vivo = true, i = 0, teclas = null;
@@ -180,7 +231,7 @@ function guia(app, yo, id) {
 
 /* ---------- Quiz ---------- */
 function quiz(app, yo, lid, qid, nuevo) {
-  let vivo = true;
+  let vivo = true, vista = null;
   llenar(app, h('p', { class: 'cargando' }, 'Cargando…'));
   (async () => {
     const [l, I] = await Promise.all([db.leer('lecciones/' + lid), db.leer('intentos/' + yo.id)]);
@@ -198,80 +249,15 @@ function quiz(app, yo, lid, qid, nuevo) {
     if (!vivo) return;
     if (nuevo) history.replaceState(null, '', `#/quiz/${lid}/${qid}`);
     db.poner(`alumnos/${yo.id}/vivo`, t.id);
-    jugar(app, yo, t);
+    vista = emisor(yo.id, t.id);
+    jugar(app, yo, t, lista(I), vista);
   })();
-  return () => { vivo = false; db.quitar(`alumnos/${yo.id}/vivo`); };
-}
-
-function jugar(app, yo, t) {
-  const ruta = `intentos/${yo.id}/${t.id}`, preguntas = JSON.parse(t.preguntas), res = t.res || {};
-  const orden = preguntas.map((_, i) => i);
-  let i = orden.find(k => !res['q' + k]) ?? -1;
-  const terminar = async () => { await db.unir(ruta, { fin: db.ahora(), actual: null }); db.quitar(`alumnos/${yo.id}/vivo`); ir('resultado/' + t.id); };
-  if (i < 0) return terminar();
-
-  const barra = h('i', {}), zonaPregunta = h('div', {}), dice = h('div', { class: 'dice', role: 'status' });
-  const boton = h('button', { class: 'boton verde' });
-  const mudo = h('button', { type: 'button', class: 'redondo', onclick: () => { silencio.si = !silencio.si; pintaMudo(); } });
-  const pintaMudo = () => { llenar(mudo, icono(silencio.si ? 'mudo' : 'sonido')); mudo.setAttribute('aria-label', silencio.si ? 'Activar sonidos' : 'Silenciar sonidos'); };
-  pintaMudo();
-  const form = h('form', { class: 'quiz', onsubmit: e => { e.preventDefault(); accion?.(); } },
-    h('header', { class: 'quiz-alto' },
-      h('button', { type: 'button', class: 'redondo', 'aria-label': 'Salir del quiz', onclick: async () => { if (await confirmar('¿Dejarlo para después?', 'Lo que respondiste queda guardado.', 'Salir')) ir(''); } }, icono('no')),
-      h('div', { class: 'barra-p' }, barra), mudo),
-    h('main', { class: 'quiz-medio' }, zonaPregunta),
-    h('footer', { class: 'quiz-bajo' }, dice, boton));
-  llenar(app, form);
-  let accion = null, atajo = null;
-  form.addEventListener('keydown', e => { if (/^[1-9]$/.test(e.key) && accion && !e.target.matches('input[type=text], textarea')) atajo?.(+e.key); });
-
-  const pintaBarra = () => { barra.style.width = 100 * Object.keys(res).length / preguntas.length + '%'; };
-
-  function mostrar() {
-    const p = preguntas[i], desde = db.ahora(), ultima = i === preguntas.length - 1;
-    db.unir(ruta, { actual: i });
-    pintaBarra();
-    llenar(dice); form.classList.remove('bien', 'mal', 'medio', 'revisar');
-    const m = montarPregunta(p, { semilla: t.semilla + i * 101, alCambiar: ok => { boton.disabled = !ok; } });
-    llenar(zonaPregunta, m.el);
-    zonaPregunta.className = 'entra'; void zonaPregunta.offsetWidth; zonaPregunta.className = 'entra ya';
-    boton.disabled = !m.lista();
-    const inmediata = t.correccion !== 'final';
-    boton.textContent = inmediata && p.tipo !== 'abierta' ? 'Comprobar' : p.tipo === 'abierta' ? 'Enviar' : ultima ? 'Terminar' : 'Continuar';
-    scrollTo(0, 0);
-    if (matchMedia('(hover: hover)').matches) m.enfocar();
-    const seguir = () => { if (ultima) return terminar(); i++; mostrar(); };
-
-    atajo = n => m.tecla(n);
-    accion = async () => {
-      if (!m.lista()) return;
-      accion = null; boton.disabled = true;
-      const r = m.valor(), n = calificar(p, r);
-      const x = { r: JSON.stringify(r), ms: db.ahora() - desde, n: n == null ? 'revisar' : Math.round(n * 1000) / 1000 };
-      res['q' + i] = x;
-      try { await db.poner(`${ruta}/res/q${i}`, x); }
-      catch { delete res['q' + i]; aviso('No se guardó la respuesta. Revisa tu internet y vuelve a intentarlo.', true); boton.disabled = false; accion = reintento; return; }
-      if (!inmediata) return seguir();
-      const e = estadoDe(x);
-      m.marcar(n); pintaBarra();
-      form.classList.add(e);
-      suena({ bien: 'bien', medio: 'casi', mal: 'mal', revisar: 'bien' }[e]);
-      llenar(dice, h('span', { class: 'veredicto' }, icono(SIGNO[e])),
-        h('div', {}, h('strong', {}, { bien: ['¡Muy bien!', '¡Excelente!', '¡Perfecto!', '¡Correcto!'][i % 4], medio: '¡Casi!', mal: 'Respuesta correcta:', revisar: '¡Enviado!' }[e]),
-          e === 'medio' || e === 'mal' ? h('p', { class: 'sol-texto', lang: 'en' }, solucion(p)) : null,
-          p.explicacion && e !== 'revisar' && e !== 'bien' ? h('p', {}, p.explicacion) : null));
-      atajo = null;
-      boton.textContent = ultima ? 'Ver resultado' : 'Continuar';
-      boton.disabled = false; boton.focus({ preventScroll: true });
-      accion = seguir;
-    };
-    const reintento = accion;
-  }
-  mostrar();
+  return () => { vivo = false; vista?.soltar(); db.quitar(`alumnos/${yo.id}/vivo`); };
 }
 
 /* ---------- Respuestas: cuadros que se tocan. También lo usa el profesor ---------- */
 const elegidas = {};
+export const elegir = (tid, i) => { elegidas[tid] = i; };
 export function respuestas(t, { alCalificar } = {}) {
   const preguntas = JSON.parse(t.preguntas || '[]'), notas = preguntas.map((_, i) => t.res?.['q' + i]);
   const caja = h('div', { class: 'respuestas' });
@@ -281,11 +267,13 @@ export function respuestas(t, { alCalificar } = {}) {
     llenar(caja, cuadros(notas, { elegido: i, alTocar: k => { suena('toque'); elegidas[t.id] = k; pinta(); } }),
       h('article', { class: 'detalle-r ' + e }, h('h3', {}, p.enunciado),
         h('div', { class: 'compara' },
-          h('div', { class: 'dijo ' + e }, h('span', {}, SIGNO[e] ? icono(SIGNO[e]) : null, e === 'medio' && p.tipo === 'abierta' ? `${Math.round(x.n * 100)} %` : DICE[e][0].toUpperCase() + DICE[e].slice(1)), h('p', { lang: 'en' }, x ? enTexto(p, r) : 'Sin respuesta')),
-          x && e !== 'bien' && p.tipo !== 'abierta' ? h('div', { class: 'dijo bien' }, h('span', {}, icono('si'), 'Correcto'), h('p', { lang: 'en' }, solucion(p))) : null),
-        p.explicacion && x && e !== 'bien' ? h('p', { class: 'nota' }, p.explicacion) : null,
+          h('div', { class: 'dijo ' + e }, h('span', {}, SIGNO[e] ? icono(SIGNO[e]) : null, p.tipo === 'abierta' && typeof x?.n === 'number' ? `${Math.round(x.n * 100)} %` : DICE[e][0].toUpperCase() + DICE[e].slice(1)), h('p', { lang: 'en' }, x ? enTexto(p, r) : 'Sin respuesta')),
+          x && e !== 'bien' && (x.arreglo || p.tipo !== 'abierta') ? h('div', { class: 'dijo bien' }, h('span', {}, icono('si'), x.arreglo ? 'Corregido' : 'Correcto'), h('p', { lang: 'en' }, x.arreglo || solucion(p))) : null),
+        p.explicacion && x && !x.nota && !x.porque && e !== 'bien' ? h('p', { class: 'nota' }, p.explicacion) : null,
+        x?.textos ? h('div', { class: 'intentos-t', role: 'group', 'aria-label': 'Textos entregados' }, lista(x.textos).map(z => h('details', { class: z.pct > 90 && !z.repetido ? 'bien' : 'mal' }, h('summary', {}, z.repetido ? 'Repetida' : z.pct + ' %'), h('p', { lang: 'en' }, z.t)))) : null,
+        x?.porque ? h('div', { class: 'regla-ia' }, h('h2', {}, x.regla), h('p', {}, x.porque), x.repaso?.hechas ? h('p', { class: 'patron' }, icono(x.repaso.listo ? 'si' : 'espera'), h('span', {}, `${x.repaso.hechas} de práctica`)) : null) : null,
         x?.nota ? h('div', { class: 'comentario' }, pieza('abierta', 'ambar', 'chica'), h('p', {}, x.nota)) : null,
-        alCalificar && p.tipo === 'abierta' && x ? alCalificar(i, x) : null));
+        alCalificar && (p.tipo === 'abierta' || x?.ia) && x ? alCalificar(i, x) : null));
   };
   pinta();
   return caja;
@@ -293,9 +281,11 @@ export function respuestas(t, { alCalificar } = {}) {
 
 let celebrado = null;
 function resultado(app, yo, tid) {
+  let repasado = false;
   return db.escuchar(`intentos/${yo.id}/${tid}`, t => {
     if (!t) return ir('');
     t.id = tid;
+    if (t.fin && !repasado) { repasado = true; JSON.parse(t.preguntas).forEach((p, i) => { if (t.res?.['q' + i]) revisarAlFinal(`intentos/${yo.id}/${tid}`, i, p, t.res['q' + i]); }); }
     const R = resumen(t), reciente = t.fin && db.ahora() - t.fin < 6000 && celebrado !== tid, n = estrellasDe(R.pct);
     const modulo = (color, titulo, valor, ic) => h('div', { class: 'modulo ' + color, role: 'img', 'aria-label': `${titulo}: ${valor}` }, icono(ic), h('b', {}, valor));
     llenar(app, h('main', { class: 'resultado' },

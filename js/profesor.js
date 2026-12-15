@@ -1,10 +1,10 @@
 import { db, enLaNube } from './datos.js';
 import { h, llenar, lista, porOrden, nuevoId, copia, cuando, duracion, aviso, confirmar, dialogo } from './util.js';
-import { FORMATOS, COMPLEJIDAD, DIFICULTAD, validar, solucion, enTexto, resumen, estadoDe, calificar } from './preguntas.js';
+import { FORMATOS, COMPLEJIDAD, DIFICULTAD, validar, solucion, resumen, calificar } from './preguntas.js';
 import { montarPregunta } from './pregunta-ui.js';
 import { icono, pieza, suena } from './arte.js';
-import { tira, cuadros } from './cuerda.js';
-import { respuestas, letra, nivel, tarjetas, tarjeta, COLORES } from './alumno.js';
+import { tira, cuadros, SIGNO } from './cuerda.js';
+import { respuestas, elegir, letra, nivel, tarjetas, tarjeta, COLORES } from './alumno.js';
 import { ir, dejarDeSerProfesor } from './app.js';
 
 const P = '#/profesor/';
@@ -42,13 +42,15 @@ function alumnos(el, aid, tid) {
   const base = location.origin + location.pathname;
   const seguir = id => {
     if (id === elegido) return;
-    sueltaI?.(); elegido = id; I = undefined;
-    if (id) sueltaI = db.escuchar('intentos/' + id, v => { I = v || {}; pintaDetalle(); });
+    sueltaI?.(); sueltaD?.(); elegido = id; I = undefined; D = null;
+    if (!id) return;
+    sueltaI = db.escuchar('intentos/' + id, v => { I = v || {}; if (D) pintaVivo(false); pintaDetalle(); });
+    sueltaD = db.escuchar('directo/' + id, llegaVivo);
   };
   const foto = a => h('span', { class: 'foto' + (a.enLinea ? ' viva' : ''), title: a.enLinea ? 'Conectado' : a.visto ? 'Entró ' + cuando(a.visto) : '' }, letra(a.nombre));
   function pintaLado() {
     const v = orden();
-    llenar(lado, v.length ? h('ul', { class: 'gente' }, v.map(a => h('li', {}, h('a', { href: `${P}alumnos/${a.id}`, 'aria-current': a.id === elegido ? 'true' : null }, foto(a), a.nombre)))) : null,
+    llenar(lado, v.length ? h('ul', { class: 'gente' }, v.map(a => h('li', {}, h('a', { href: `${P}alumnos/${a.id}`, 'aria-current': a.id === elegido ? 'true' : null }, foto(a), a.nombre, a.enLinea && a.vivo ? h('span', { class: 'en-vivo' }, 'En vivo') : null)))) : null,
       h('button', { class: 'boton blanco ancho', onclick: () => copiar(base, 'Enlace copiado') }, icono('enlace'), v.length ? 'Copiar enlace' : 'Invitar alumnos'));
   }
   // No se repinta mientras se escribe un comentario, para no borrarlo.
@@ -56,15 +58,16 @@ function alumnos(el, aid, tid) {
   function pintaDetalle() {
     if (A === undefined || ocupado()) return;
     const a = A?.[elegido];
-    if (!a) return llenar(detalle, h('div', { class: 'vacio' }, pieza('gente', 'verde', 'grande'), h('h2', {}, 'Aquí verás a tus alumnos')));
+    if (!a?.nombre) return llenar(detalle, h('div', { class: 'vacio' }, pieza('gente', 'verde', 'grande'), h('h2', {}, 'Aquí verás a tus alumnos')));
     if (I === undefined) return;
     const todos = lista(I).map(t => ({ ...t, R: resumen(t) })).sort((x, y) => y.inicio - x.inicio);
+    const vivo = a.enLinea && D && todos.some(t => t.id === D.t && !t.fin);
     if (tid) {
       const t = todos.find(x => x.id === tid);
       return llenar(detalle, h('div', { class: 'fila' }, volver('alumnos/' + elegido, 'Volver'), h('h1', {}, t ? t.titulo : 'Ese intento ya no existe')),
+        vivo && D.t === tid ? caja : null,
         t ? respuestas(t, { alCalificar: (i, x) => calificador(elegido, t.id, i, x) }) : null);
     }
-    const vivo = a.enLinea && a.vivo && todos.find(t => t.id === a.vivo && !t.fin);
     const conNota = todos.filter(t => t.fin && t.R.pct != null);
     const prom = conNota.length ? Math.round(conNota.reduce((s, t) => s + t.R.pct, 0) / conNota.length) : null;
     const pend = todos.filter(t => t.R.porRevisar && t.fin);
@@ -74,22 +77,43 @@ function alumnos(el, aid, tid) {
         h('div', { class: 'fila' }, redondo('enlace', 'Copiar su enlace de acceso', () => copiar(`${base}#/entrar/${elegido}`, 'Acceso copiado')),
           redondo('basura', 'Eliminar alumno', async () => {
             if (!await confirmar(`¿Eliminar a ${a.nombre}?`, 'Se borra todo su historial. No se puede recuperar.', 'Eliminar')) return;
-            await db.quitar('intentos/' + elegido); await db.quitar('alumnos/' + elegido); aviso('Eliminado'); ir('profesor/alumnos');
+            await db.quitar('intentos/' + elegido); await db.quitar('directo/' + elegido); await db.quitar('alumnos/' + elegido); aviso('Eliminado'); ir('profesor/alumnos');
           }, { clase: 'rojo' }))),
-      vivo ? enVivo(vivo) : null,
+      vivo ? caja : null,
       pend.length ? h('a', { class: 'boton ancho', href: `${P}alumnos/${elegido}/${pend[0].id}` }, icono('abierta'), `Calificar ${pend.length === 1 ? 'una redacción' : pend.length + ' redacciones'}`) : null,
       todos.length ? h('div', { class: 'modulos' }, modulo('verde', 'si', prom == null ? '–' : prom + ' %', 'Promedio'), modulo('morado', 'trofeo', todos.filter(t => t.fin).length, 'Quizzes terminados'),
         modulo('celeste', 'espera', duracion(todos.filter(t => t.fin).reduce((s, t) => s + t.fin - t.inicio, 0)), 'Tiempo total')) : h('div', { class: 'vacio' }, pieza('espera', 'celeste', 'grande'), h('h2', {}, 'Aún no hace ningún quiz')),
       destrezas(todos),
       todos.length ? h('div', { class: 'historial' }, todos.map(t => h('a', { href: `${P}alumnos/${elegido}/${t.id}`, title: t.fin ? cuando(t.fin) : 'Sin terminar' }, pieza(t.fin ? 'trofeo' : 'espera', t.fin ? 'ambar' : 'celeste', 'chica'), h('span', {}, t.titulo), tira(t.R.notas), h('b', {}, t.fin && t.R.pct != null ? t.R.pct + ' %' : '…')))) : null);
   }
-  function enVivo(t) {
-    const ps = JSON.parse(t.preguntas), ult = Object.entries(t.res || {}).sort((a, b) => b[0].slice(1) - a[0].slice(1))[0];
-    const i = Math.min(t.actual ?? 0, ps.length - 1), p = ps[i], k = ult && +ult[0].slice(1);
-    return h('section', { class: 'vivo', 'aria-live': 'polite' }, h('h2', {}, t.titulo), cuadros(t.R.notas, { actual: i }),
-      h('div', { class: 'vivo-dos' },
-        h('div', {}, h('h3', {}, pieza(p.tipo, 'morado', 'chica'), p.enunciado), solucion(p) ? h('p', { class: 'vale', lang: 'en' }, solucion(p)) : null),
-        ult ? h('div', { class: 'dijo ' + estadoDe(ult[1]) }, h('h3', {}, `Respondió la ${k + 1}`), h('p', { lang: 'en' }, enTexto(ps[k], JSON.parse(ult[1].r)))) : null));
+  // La pregunta que tiene delante el alumno, tal como la ve y según la va respondiendo.
+  const caja = h('section', { class: 'vivo', 'aria-label': 'En vivo' });
+  let D = null, sueltaD = null, reloj = null;
+  const FASE = { quiz: i => `Pregunta ${i + 1}`, practica: () => 'Práctica', historia: () => 'Historia nueva' };
+  function pintaVivo(escribe) {
+    const t = I?.[D.t], p = JSON.parse(D.p), r = D.r == null ? null : JSON.parse(D.r), vale = solucion(p);
+    const m = montarPregunta(p, { semilla: D.s, respuesta: r });
+    if (D.e) m.marcar(typeof D.n === 'number' ? D.n : null);
+    m.el.setAttribute('inert', '');
+    const marca = D.e ? h('span', { class: 'sello ' + D.e }, icono(SIGNO[D.e]), D.pct || { bien: 'Bien', medio: 'A medias', mal: 'Mal', revisar: 'Enviado' }[D.e]) : h('span', { class: 'sello escribe', hidden: !escribe }, icono('escrita'), 'Respondiendo');
+    llenar(caja, h('div', { class: 'fila entre' }, h('h2', {}, tid ? 'En vivo' : t?.titulo || 'En vivo'), marca),
+      tid || !t ? null : cuadros(resumen(t).notas, { actual: D.i, alTocar: i => { elegir(D.t, i); ir(`profesor/alumnos/${elegido}/${D.t}`); } }),
+      h('div', { class: 'vivo-hoja' }, h('div', { class: 'fila entre' }, h('h3', {}, pieza(p.tipo, 'morado', 'chica'), FASE[D.fase](D.i)),
+        D.racha == null ? null : h('div', { class: 'racha chica', role: 'img', 'aria-label': `${D.racha} de 3 seguidas` }, [0, 1, 2].map(j => h('b', { class: j < D.racha ? 'si' : '' }, icono('si'))))), m.el),
+      D.regla ? h('p', { class: 'patron' }, icono('chispa'), h('span', {}, D.regla)) : null,
+      vale ? h('p', { class: 'vale', lang: 'en' }, icono('si'), h('span', {}, vale)) : null);
+    for (const x of caja.querySelectorAll('textarea')) { x.style.height = 'auto'; x.style.height = x.scrollHeight + 4 + 'px'; }
+    clearTimeout(reloj);
+    if (escribe) reloj = setTimeout(() => { const x = caja.querySelector('.escribe'); if (x) x.hidden = true; }, 2000);
+  }
+  function llegaVivo(v) {
+    const antes = D;
+    D = v?.p ? v : null;
+    if (!D) return antes && pintaDetalle();
+    pintaVivo(!!antes && antes.p === D.p && antes.r !== D.r);
+    if (!antes || antes.t !== D.t) pintaDetalle();
+    // Recién puesta en la página ya se puede medir el alto del texto.
+    if (!antes) pintaVivo(false);
   }
   const s = db.escuchar('alumnos', v => {
     A = v || {};
@@ -97,7 +121,7 @@ function alumnos(el, aid, tid) {
     else if (!elegido && matchMedia('(min-width: 800px)').matches) seguir(orden()[0]?.id || null);
     pintaLado(); pintaDetalle();
   });
-  return () => { s(); sueltaI?.(); };
+  return () => { s(); sueltaI?.(); sueltaD?.(); clearTimeout(reloj); };
 }
 
 // En qué acierta y en qué falla, de lo más flojo a lo más fuerte.
@@ -125,7 +149,7 @@ function calificador(aid, tid, i, x) {
   const nota = h('textarea', { class: 'campo', rows: 2, value: x.nota || '', placeholder: 'Comentario', 'aria-label': 'Comentario para el alumno' });
   const poner = async n => {
     document.activeElement?.blur(); suena('bien');
-    await db.unir(`intentos/${aid}/${tid}/res/q${i}`, { n, nota: nota.value.trim() || null });
+    await db.unir(`intentos/${aid}/${tid}/res/q${i}`, { n, nota: nota.value.trim() || null, mano: true, ok: n > .9 });
     aviso('Calificado');
   };
   return h('div', { class: 'calificar' }, nota, h('div', { class: 'notas-b' }, [[0, 'Flojo'], [.5, 'Regular'], [.75, 'Bien'], [1, 'Excelente']].map(([n, t]) => h('button', { 'aria-pressed': String(x.n === n), title: n * 100 + ' %', onclick: () => poner(n) }, t))));
@@ -210,7 +234,7 @@ function leccion(el, id) {
       h('div', { class: 'editor' },
         h('section', {}, quizzes,
           rotulo('Título', c('titulo', { maxlength: 60 })),
-          rotulo('Guía', c('contenido', { rows: 14, placeholder: '## Título de la tarjeta\nTexto corto con **palabras clave**\n- Una regla\n> An example in English' }))),
+          rotulo('Guía', c('contenido', { rows: 14, placeholder: '## Título de la tarjeta\nSubtítulo que explica por qué\n> {I|You|We|They} work every day.\n- Una regla' }))),
         h('section', { class: 'aparte' },
           h('label', { class: 'interruptor' }, 'Visible', h('input', { type: 'checkbox', checked: !t.oculta, onchange: e => { t.oculta = !e.target.checked; G.tocar(); } })),
           h('button', { class: 'boton ancho', onclick: guardar }, 'Guardar'),

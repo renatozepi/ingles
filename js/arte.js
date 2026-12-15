@@ -34,17 +34,26 @@ export const icono = (n, clase = '') => h('span', { class: 'ico ' + clase, 'aria
 // Icono dentro de una pieza de color.
 export const pieza = (n, color = 'verde', clase = '') => h('span', { class: `pieza ${color} ${clase}` }, icono(n));
 
-/* Sonidos cortos */
+/* Sonidos cortos: acierto y error son grabaciones secas; lo demás son notas */
 let ctx;
 export const silencio = { get si() { return localStorage.getItem('mudo') === '1'; }, set si(v) { localStorage.setItem('mudo', v ? '1' : '0'); } };
-const NOTAS = { toque: [[520, 0, .05, .05]], bien: [[660, 0, .12, .14], [990, .1, .24, .14]], mal: [[230, 0, .14, .12], [175, .12, .24, .12]], casi: [[520, 0, .12, .12], [600, .1, .2, .12]], fin: [[523, 0, .14, .13], [659, .12, .14, .13], [784, .24, .14, .13], [1047, .36, .5, .14]] };
-export function suena(cual) {
+const NOTAS = { toque: [[520, 0, .05, .05]], fin: [[523, 0, .14, .13], [659, .12, .14, .13], [784, .24, .14, .13], [1047, .36, .5, .14]] };
+const GRABADOS = { bien: ['plop', 1], casi: ['plop', .72], mal: ['madera', 1] }, cintas = {};
+const cargar = n => cintas[n] ??= fetch(`sonidos/${n}.wav`).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).catch(() => { delete cintas[n]; });
+export async function suena(cual) {
   if (silencio.si) return;
   try {
     ctx ??= new AudioContext(); ctx.resume();
+    cargar('plop'); cargar('madera');
+    if (GRABADOS[cual]) {
+      const [n, velocidad] = GRABADOS[cual], cinta = await cargar(n), s = ctx.createBufferSource(), g = ctx.createGain();
+      s.buffer = cinta; s.playbackRate.value = velocidad; g.gain.value = .6;
+      s.connect(g).connect(ctx.destination); s.start();
+      return;
+    }
     for (const [f, t, d, v] of NOTAS[cual]) {
       const o = ctx.createOscillator(), g = ctx.createGain(), a = ctx.currentTime + t;
-      o.type = cual === 'mal' ? 'sine' : 'triangle'; o.frequency.value = f;
+      o.type = 'triangle'; o.frequency.value = f;
       g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(v, a + .012); g.gain.exponentialRampToValueAtTime(.01, a + d);
       o.connect(g).connect(ctx.destination); o.start(a); o.stop(a + d + .02);
     }

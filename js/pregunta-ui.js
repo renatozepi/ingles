@@ -1,20 +1,8 @@
 // Dibuja una pregunta y recoge la respuesta. Lo usan el quiz, la revisión y la vista previa del profesor.
 import { h, llenar, barajar, rico } from './util.js';
 import { icono, suena } from './arte.js';
+import { decir } from './voz.js';
 import { trocear, huecos, palabrasConError, palabrasOrden, fichasBanco, fichasCasillas, normal } from './preguntas.js';
-
-export function decir(texto, velocidad = 0.95) {
-  const s = window.speechSynthesis;
-  if (!s) return false;
-  s.cancel();
-  const u = new SpeechSynthesisUtterance(texto);
-  const voces = s.getVoices().filter(v => v.lang.startsWith('en'));
-  u.voice = voces.find(v => /Samantha|Google US|Aria|Jenny/.test(v.name)) || voces.find(v => v.lang === 'en-US') || voces[0] || null;
-  u.lang = u.voice?.lang || 'en-US';
-  u.rate = velocidad;
-  s.speak(u);
-  return true;
-}
 
 /* Fichas que se llevan a zonas, tocando o arrastrando. estado = { zona: [índices de ficha] } */
 function tablero({ fichas, cupos, estado, semilla, alCambiar, armar }) {
@@ -162,8 +150,8 @@ export function montarPregunta(p, { semilla = 1, respuesta = null, alCambiar = (
     const sinVoz = h('p', { class: 'nota', hidden: true }, 'Este navegador no puede leer en voz alta. Prueba con Chrome o Safari.');
     const oir = v => { sinVoz.hidden = decir(p.audio, v); };
     cuerpo = h('div', {}, p.tipo === 'escuchar' ? h('div', { class: 'oir' },
-      h('button', { type: 'button', class: 'altavoz', 'aria-label': 'Escuchar', onclick: () => oir(0.95) }, icono('escuchar')),
-      h('button', { type: 'button', class: 'altavoz chico', 'aria-label': 'Escuchar más lento', onclick: () => oir(0.6) }, icono('tortuga'))) : null, sinVoz, foco);
+      h('button', { type: 'button', class: 'altavoz', 'aria-label': 'Escuchar', onclick: () => oir(1) }, icono('escuchar')),
+      h('button', { type: 'button', class: 'altavoz chico', 'aria-label': 'Escuchar más lento', onclick: () => oir(0.7) }, icono('tortuga'))) : null, sinVoz, foco);
     marcar = n => { foco.disabled = true; foco.classList.add(n >= 1 ? 'bien' : 'mal'); };
 
   } else if (p.tipo === 'completar') {

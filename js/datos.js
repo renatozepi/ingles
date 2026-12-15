@@ -59,6 +59,7 @@ async function local() {
   // Lecciones que vienen con la página: se suman las que falten cuando hay una versión nueva.
   const semilla = await fetch('contenido/semilla.json', { cache: 'no-cache' }).then(x => x.json()).catch(() => null);
   if (semilla && (arbol.version || 0) < semilla.version) {
+    if ((arbol.version || 0) < (semilla.limpiarHasta || 0)) arbol = {};
     arbol.lecciones ??= {};
     for (const [id, l] of Object.entries(semilla.lecciones)) {
       const mia = arbol.lecciones[id] ??= { ...l, quizzes: {} };
